@@ -1264,12 +1264,12 @@ module.exports.getInteractionAnalytics = async (req, res) => {
       Post.countDocuments({
         status: { $ne: "deleted" },
         createdAt: { $gte: start, $lte: end },
-        "images.0": { $exists: true },
+        "media.0": { $exists: true },
       }),
       Post.countDocuments({
         status: { $ne: "deleted" },
         createdAt: { $gte: start, $lte: end },
-        $or: [{ images: { $size: 0 } }, { images: { $exists: false } }],
+        $or: [{ media: { $size: 0 } }, { media: { $exists: false } }],
       }),
       Post.countDocuments({
         status: "active",
@@ -1289,33 +1289,41 @@ module.exports.getInteractionAnalytics = async (req, res) => {
     };
 
     // 5. Top Liked Posts
-    let topLikedPosts = await Post.find({
+    let rawTopLikedPosts = await Post.find({
       status: { $ne: "deleted" },
       createdAt: { $gte: start, $lte: end },
     })
-      .populate("user_id", "_id fullName username avatar")
+      .populate("author", "_id fullName username avatar")
       .sort({ likesCount: -1, commentsCount: -1 })
       .limit(6)
       .lean();
 
-    if (topLikedPosts.length === 0) {
-      topLikedPosts = await Post.find({ status: { $ne: "deleted" } })
-        .populate("user_id", "_id fullName username avatar")
+    if (rawTopLikedPosts.length === 0) {
+      rawTopLikedPosts = await Post.find({ status: { $ne: "deleted" } })
+        .populate("author", "_id fullName username avatar")
         .sort({ likesCount: -1 })
         .limit(6)
         .lean();
     }
 
+    const topLikedPosts = rawTopLikedPosts.map((p) => ({
+      ...p,
+      author: p.author,
+      user_id: p.author,
+      content: p.caption || p.title || "",
+      images: p.media || [],
+    }));
+
     // 6. Top Active Users
     const topActiveUsers = await User.find({ deleted: false })
       .select("_id fullName username avatar following followers status role createdAt")
-      .sort({ followers: -1 })
+      .sort({ followersCount: -1, createdAt: -1 })
       .limit(6)
       .lean();
 
     await Promise.all(
       topActiveUsers.map(async (u) => {
-        u.postsCount = await Post.countDocuments({ user_id: u._id, status: { $ne: "deleted" } });
+        u.postsCount = await Post.countDocuments({ author: u._id, status: { $ne: "deleted" } });
       })
     );
 
