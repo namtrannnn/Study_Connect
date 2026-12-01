@@ -42,6 +42,8 @@ module.exports.getOverviewStats = async (req, res) => {
       totalLikes,
       totalComments,
       totalSaves,
+      likesToday,
+      commentsToday,
     ] = await Promise.all([
       User.countDocuments({ deleted: false }),
       User.countDocuments({ deleted: false, status: "active" }),
@@ -51,8 +53,10 @@ module.exports.getOverviewStats = async (req, res) => {
       Post.countDocuments({ status: { $ne: "deleted" }, createdAt: { $gte: startOfToday } }),
       RoomChat.countDocuments({ deleted: false }),
       PostLike.countDocuments({}),
-      PostComment.countDocuments({ deleted: false }),
+      PostComment.countDocuments({ status: { $ne: "deleted" } }),
       PostSave.countDocuments({}),
+      PostLike.countDocuments({ createdAt: { $gte: startOfToday } }),
+      PostComment.countDocuments({ status: { $ne: "deleted" }, createdAt: { $gte: startOfToday } }),
     ]);
 
     // Weekly Growth Data (Last 7 Days)
@@ -125,6 +129,9 @@ module.exports.getOverviewStats = async (req, res) => {
           postsToday,
           totalRooms,
           totalInteractions: totalLikes + totalComments + totalSaves,
+          interactionsToday: likesToday + commentsToday,
+          likesToday,
+          commentsToday,
           totalLikes,
           totalComments,
           totalSaves,
@@ -1081,7 +1088,26 @@ module.exports.getInteractionAnalytics = async (req, res) => {
     let prevStart = new Date();
     let prevEnd = new Date();
 
-    if (range === "today") {
+    if (range === "all") {
+      const [firstPost, firstLike, firstUser] = await Promise.all([
+        Post.findOne({ status: { $ne: "deleted" } }).sort({ createdAt: 1 }).select("createdAt").lean(),
+        PostLike.findOne().sort({ createdAt: 1 }).select("createdAt").lean(),
+        User.findOne({ deleted: false }).sort({ createdAt: 1 }).select("createdAt").lean(),
+      ]);
+
+      const dates = [firstPost?.createdAt, firstLike?.createdAt, firstUser?.createdAt]
+        .filter(Boolean)
+        .map((d) => new Date(d).getTime());
+
+      if (dates.length > 0) {
+        start = new Date(Math.min(...dates));
+      } else {
+        start.setDate(start.getDate() - 89);
+      }
+      start.setHours(0, 0, 0, 0);
+      prevStart = null;
+      prevEnd = null;
+    } else if (range === "today") {
       start.setHours(0, 0, 0, 0);
       end.setHours(23, 59, 59, 999);
 
@@ -1131,25 +1157,36 @@ module.exports.getInteractionAnalytics = async (req, res) => {
       totalComments,
       totalPosts,
       totalNewUsers,
+      totalNewRooms,
+      totalUsersAll,
+      totalPostsAll,
+      totalRoomsAll,
       prevLikes,
       prevComments,
       prevPosts,
       prevNewUsers,
+      prevNewRooms,
     ] = await Promise.all([
       PostLike.countDocuments({ createdAt: { $gte: start, $lte: end } }),
-      PostComment.countDocuments({ deleted: false, createdAt: { $gte: start, $lte: end } }),
+      PostComment.countDocuments({ status: { $ne: "deleted" }, createdAt: { $gte: start, $lte: end } }),
       Post.countDocuments({ status: { $ne: "deleted" }, createdAt: { $gte: start, $lte: end } }),
       User.countDocuments({ deleted: false, createdAt: { $gte: start, $lte: end } }),
-      PostLike.countDocuments({ createdAt: { $gte: prevStart, $lte: prevEnd } }),
-      PostComment.countDocuments({ deleted: false, createdAt: { $gte: prevStart, $lte: prevEnd } }),
-      Post.countDocuments({ status: { $ne: "deleted" }, createdAt: { $gte: prevStart, $lte: prevEnd } }),
-      User.countDocuments({ deleted: false, createdAt: { $gte: prevStart, $lte: prevEnd } }),
+      RoomChat.countDocuments({ deleted: false, createdAt: { $gte: start, $lte: end } }),
+      User.countDocuments({ deleted: false }),
+      Post.countDocuments({ status: { $ne: "deleted" } }),
+      RoomChat.countDocuments({ deleted: false }),
+      prevStart ? PostLike.countDocuments({ createdAt: { $gte: prevStart, $lte: prevEnd } }) : Promise.resolve(0),
+      prevStart ? PostComment.countDocuments({ status: { $ne: "deleted" }, createdAt: { $gte: prevStart, $lte: prevEnd } }) : Promise.resolve(0),
+      prevStart ? Post.countDocuments({ status: { $ne: "deleted" }, createdAt: { $gte: prevStart, $lte: prevEnd } }) : Promise.resolve(0),
+      prevStart ? User.countDocuments({ deleted: false, createdAt: { $gte: prevStart, $lte: prevEnd } }) : Promise.resolve(0),
+      prevStart ? RoomChat.countDocuments({ deleted: false, createdAt: { $gte: prevStart, $lte: prevEnd } }) : Promise.resolve(0),
     ]);
 
     const totalInteractions = totalLikes + totalComments;
     const prevInteractions = prevLikes + prevComments;
 
     const calcGrowth = (curr, prev) => {
+      if (!prevStart) return null;
       if (prev === 0) return curr > 0 ? 100 : 0;
       return Math.round(((curr - prev) / prev) * 100);
     };
@@ -1165,6 +1202,11 @@ module.exports.getInteractionAnalytics = async (req, res) => {
       postsGrowth: calcGrowth(totalPosts, prevPosts),
       totalNewUsers,
       usersGrowth: calcGrowth(totalNewUsers, prevNewUsers),
+      totalNewRooms,
+      roomsGrowth: calcGrowth(totalNewRooms, prevNewRooms),
+      totalUsersAll,
+      totalPostsAll,
+      totalRoomsAll,
       avgInteractionsPerPost: totalPosts > 0 ? +(totalInteractions / totalPosts).toFixed(1) : 0,
       avgCommentsPerPost: totalPosts > 0 ? +(totalComments / totalPosts).toFixed(1) : 0,
     };
@@ -1178,10 +1220,11 @@ module.exports.getInteractionAnalytics = async (req, res) => {
         const hEnd = new Date(start);
         hEnd.setHours(h + 1, 59, 59, 999);
 
-        const [likes, comments, posts] = await Promise.all([
+        const [likes, comments, posts, users] = await Promise.all([
           PostLike.countDocuments({ createdAt: { $gte: hStart, $lte: hEnd } }),
-          PostComment.countDocuments({ deleted: false, createdAt: { $gte: hStart, $lte: hEnd } }),
+          PostComment.countDocuments({ status: { $ne: "deleted" }, createdAt: { $gte: hStart, $lte: hEnd } }),
           Post.countDocuments({ status: { $ne: "deleted" }, createdAt: { $gte: hStart, $lte: hEnd } }),
+          User.countDocuments({ deleted: false, createdAt: { $gte: hStart, $lte: hEnd } }),
         ]);
 
         timeline.push({
@@ -1189,6 +1232,7 @@ module.exports.getInteractionAnalytics = async (req, res) => {
           likes,
           comments,
           posts,
+          users,
           interactions: likes + comments,
         });
       }
@@ -1208,7 +1252,7 @@ module.exports.getInteractionAnalytics = async (req, res) => {
 
         const [likes, comments, posts, users] = await Promise.all([
           PostLike.countDocuments({ createdAt: { $gte: dStart, $lte: dEnd } }),
-          PostComment.countDocuments({ deleted: false, createdAt: { $gte: dStart, $lte: dEnd } }),
+          PostComment.countDocuments({ status: { $ne: "deleted" }, createdAt: { $gte: dStart, $lte: dEnd } }),
           Post.countDocuments({ status: { $ne: "deleted" }, createdAt: { $gte: dStart, $lte: dEnd } }),
           User.countDocuments({ deleted: false, createdAt: { $gte: dStart, $lte: dEnd } }),
         ]);
@@ -1244,7 +1288,7 @@ module.exports.getInteractionAnalytics = async (req, res) => {
           { $group: { _id: "$hour", count: { $sum: 1 } } },
         ]),
         PostComment.aggregate([
-          { $match: { deleted: false, createdAt: { $gte: start, $lte: end } } },
+          { $match: { status: { $ne: "deleted" }, createdAt: { $gte: start, $lte: end } } },
           { $project: { hour: { $hour: { date: "$createdAt", timezone: "+07:00" } } } },
           { $group: { _id: "$hour", count: { $sum: 1 } } },
         ]),
