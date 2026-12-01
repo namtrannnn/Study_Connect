@@ -27,7 +27,7 @@ import { useAdminTheme } from '../../../layout/Admin/index.jsx';
 function AnalyticsAdmin() {
     const { isDark } = useAdminTheme();
     const [loading, setLoading] = useState(true);
-    const [range, setRange] = useState('7d'); // 'today' | '7d' | '30d' | '90d' | 'custom'
+    const [range, setRange] = useState('today'); // 'today' | '7d' | '30d' | '90d' | 'all' | 'custom'
     const [customStart, setCustomStart] = useState('');
     const [customEnd, setCustomEnd] = useState('');
     const [showCustomRange, setShowCustomRange] = useState(false);
@@ -102,6 +102,7 @@ function AnalyticsAdmin() {
             if (chartMetric === 'likes') return item.likes || 0;
             if (chartMetric === 'comments') return item.comments || 0;
             if (chartMetric === 'posts') return item.posts || 0;
+            if (chartMetric === 'users') return item.users || 0;
             return item.interactions || 0;
         });
         const highest = Math.max(...vals, 0);
@@ -110,11 +111,11 @@ function AnalyticsAdmin() {
 
     // Check if timeline has any data at all
     const hasTimelineActivity = useMemo(() => {
-        return timeline.some((item) => (item.interactions || 0) > 0 || (item.posts || 0) > 0);
+        return timeline.some((item) => (item.interactions || 0) > 0 || (item.posts || 0) > 0 || (item.users || 0) > 0);
     }, [timeline]);
 
     // Hourly peak info & 4 Time blocks
-    const { peakHourInfo, morningCount, afternoonCount, eveningCount, nightCount, totalHourlyInteractions } = useMemo(() => {
+    const { peakHourInfo, morningCount, afternoonCount, eveningCount, nightCount } = useMemo(() => {
         if (!hourly.length) {
             return {
                 peakHourInfo: null,
@@ -122,7 +123,6 @@ function AnalyticsAdmin() {
                 afternoonCount: 0,
                 eveningCount: 0,
                 nightCount: 0,
-                totalHourlyInteractions: 0,
             };
         }
 
@@ -131,11 +131,9 @@ function AnalyticsAdmin() {
         let afternoon = 0;
         let evening = 0;
         let night = 0;
-        let total = 0;
 
         hourly.forEach((h, i) => {
             const count = h.count || 0;
-            total += count;
             if (count > (peak.count || 0)) peak = h;
 
             if (i >= 6 && i < 12) morning += count;
@@ -150,7 +148,6 @@ function AnalyticsAdmin() {
             afternoonCount: afternoon,
             eveningCount: evening,
             nightCount: night,
-            totalHourlyInteractions: total,
         };
     }, [hourly]);
 
@@ -163,15 +160,21 @@ function AnalyticsAdmin() {
 
     // Growth indicator helper
     const renderGrowthBadge = (growth) => {
+        if (growth === null || growth === undefined) {
+            return (
+                <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                    Toàn thời gian
+                </span>
+            );
+        }
         const val = typeof growth === 'number' ? growth : 0;
         const isPositive = val >= 0;
         return (
             <span
-                className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                    isPositive
-                        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
-                        : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20'
-                }`}
+                className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${isPositive
+                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
+                    : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20'
+                    }`}
             >
                 {isPositive ? `+${val}%` : `${val}%`}
                 <span className="text-[9px] font-normal opacity-70 ml-0.5">kỳ trước</span>
@@ -193,27 +196,29 @@ function AnalyticsAdmin() {
                         {range === 'today'
                             ? 'Hôm nay'
                             : range === '7d'
-                            ? '7 ngày qua'
-                            : range === '30d'
-                            ? '30 ngày qua'
-                            : range === '90d'
-                            ? '90 ngày qua'
-                            : 'Khoảng ngày tùy chọn'}
+                                ? '7 ngày qua'
+                                : range === '30d'
+                                    ? '30 ngày qua'
+                                    : range === '90d'
+                                        ? '90 ngày qua'
+                                        : range === 'all'
+                                            ? 'Tất cả thời gian'
+                                            : 'Khoảng ngày tùy chọn'}
                     </span>
                 </div>
 
                 {/* Range Filters */}
                 <div className="flex flex-wrap items-center gap-2">
                     <div
-                        className={`inline-flex items-center rounded-xl border p-1 ${
-                            isDark ? 'border-slate-800 bg-slate-900/90' : 'border-slate-200 bg-slate-100/80'
-                        }`}
+                        className={`inline-flex flex-wrap items-center rounded-xl border p-1 ${isDark ? 'border-slate-800 bg-slate-900/90' : 'border-slate-200 bg-slate-100/80'
+                            }`}
                     >
                         {[
                             { id: 'today', label: 'Hôm nay' },
                             { id: '7d', label: '7 ngày' },
                             { id: '30d', label: '30 ngày' },
                             { id: '90d', label: '90 ngày' },
+                            { id: 'all', label: 'Tất cả' },
                         ].map((tab) => (
                             <button
                                 key={tab.id}
@@ -222,13 +227,12 @@ function AnalyticsAdmin() {
                                     setRange(tab.id);
                                     setShowCustomRange(false);
                                 }}
-                                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-                                    range === tab.id
-                                        ? 'bg-blue-600 text-white shadow-xs'
-                                        : isDark
+                                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${range === tab.id
+                                    ? 'bg-blue-600 text-white shadow-xs'
+                                    : isDark
                                         ? 'text-slate-400 hover:text-white'
                                         : 'text-slate-600 hover:text-slate-900'
-                                }`}
+                                    }`}
                             >
                                 {tab.label}
                             </button>
@@ -236,13 +240,12 @@ function AnalyticsAdmin() {
                         <button
                             type="button"
                             onClick={() => setShowCustomRange(!showCustomRange)}
-                            className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all ${
-                                range === 'custom' || showCustomRange
-                                    ? 'bg-blue-600 text-white shadow-xs'
-                                    : isDark
+                            className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all ${range === 'custom' || showCustomRange
+                                ? 'bg-blue-600 text-white shadow-xs'
+                                : isDark
                                     ? 'text-slate-400 hover:text-white'
                                     : 'text-slate-600 hover:text-slate-900'
-                            }`}
+                                }`}
                         >
                             <Calendar className="h-3.5 w-3.5" />
                             <span>Tùy chọn</span>
@@ -253,11 +256,10 @@ function AnalyticsAdmin() {
                         type="button"
                         onClick={() => fetchAnalytics(range, customStart, customEnd)}
                         disabled={loading}
-                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold shadow-2xs transition-all active:scale-95 disabled:opacity-50 ${
-                            isDark
-                                ? 'border-slate-800 bg-slate-900/90 text-slate-200 hover:border-blue-500/50 hover:text-blue-400'
-                                : 'border-slate-200 bg-white text-slate-700 hover:border-blue-400 hover:text-blue-600'
-                        }`}
+                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold shadow-2xs transition-all active:scale-95 disabled:opacity-50 ${isDark
+                            ? 'border-slate-800 bg-slate-900/90 text-slate-200 hover:border-blue-500/50 hover:text-blue-400'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-blue-400 hover:text-blue-600'
+                            }`}
                     >
                         <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin text-blue-500' : ''}`} />
                         <span className="hidden sm:inline">Làm mới</span>
@@ -268,9 +270,8 @@ function AnalyticsAdmin() {
             {/* Custom Date Picker Drawer if open */}
             {showCustomRange && (
                 <div
-                    className={`flex flex-wrap items-center gap-3 rounded-2xl border p-4 transition-all ${
-                        isDark ? 'border-slate-800/90 bg-[#0c111c]' : 'border-slate-200 bg-white shadow-xs'
-                    }`}
+                    className={`flex flex-wrap items-center gap-3 rounded-2xl border p-4 transition-all ${isDark ? 'border-slate-800/90 bg-[#0c111c]' : 'border-slate-200 bg-white shadow-xs'
+                        }`}
                 >
                     <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
                         <Filter className="h-4 w-4 text-blue-500" />
@@ -281,22 +282,20 @@ function AnalyticsAdmin() {
                             type="date"
                             value={customStart}
                             onChange={(e) => setCustomStart(e.target.value)}
-                            className={`rounded-xl border px-3 py-1.5 text-xs font-medium outline-hidden transition ${
-                                isDark
-                                    ? 'border-slate-700 bg-slate-900 text-slate-200 focus:border-blue-500'
-                                    : 'border-slate-200 bg-slate-50 text-slate-800 focus:border-blue-500'
-                            }`}
+                            className={`rounded-xl border px-3 py-1.5 text-xs font-medium outline-hidden transition ${isDark
+                                ? 'border-slate-700 bg-slate-900 text-slate-200 focus:border-blue-500'
+                                : 'border-slate-200 bg-slate-50 text-slate-800 focus:border-blue-500'
+                                }`}
                         />
                         <span className="text-xs text-slate-400">đến</span>
                         <input
                             type="date"
                             value={customEnd}
                             onChange={(e) => setCustomEnd(e.target.value)}
-                            className={`rounded-xl border px-3 py-1.5 text-xs font-medium outline-hidden transition ${
-                                isDark
-                                    ? 'border-slate-700 bg-slate-900 text-slate-200 focus:border-blue-500'
-                                    : 'border-slate-200 bg-slate-50 text-slate-800 focus:border-blue-500'
-                            }`}
+                            className={`rounded-xl border px-3 py-1.5 text-xs font-medium outline-hidden transition ${isDark
+                                ? 'border-slate-700 bg-slate-900 text-slate-200 focus:border-blue-500'
+                                : 'border-slate-200 bg-slate-50 text-slate-800 focus:border-blue-500'
+                                }`}
                         />
                     </div>
                     <button
@@ -309,20 +308,97 @@ function AnalyticsAdmin() {
                 </div>
             )}
 
-            {/* 2. Key Engagement Metric Cards (4 Cards Grid Thoáng Đãng) */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {/* 1. Tổng Tương tác */}
+            {/* 2. Key Engagement & Growth Metric Cards (6 Cards - 2 hàng cân đối) */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {/* 1. Người dùng mới */}
                 <div
-                    className={`relative overflow-hidden rounded-2xl border p-5 backdrop-blur-xl transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg ${
-                        isDark ? 'border-slate-800 bg-[#0c111c]/90' : 'border-slate-200 bg-white shadow-xs'
-                    }`}
+                    className={`relative overflow-hidden rounded-2xl border p-5 backdrop-blur-xl transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg ${isDark ? 'border-slate-800 bg-[#0c111c]/90' : 'border-slate-200 bg-white shadow-xs'
+                        }`}
+                >
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Người Dùng Mới
+                        </span>
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                            <Users className="h-4.5 w-4.5" />
+                        </div>
+                    </div>
+                    <div className="mt-3">
+                        <div className={`text-3xl font-black tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                            {loading ? '...' : (overview.totalNewUsers || 0).toLocaleString('vi-VN')}
+                        </div>
+                        <div className="mt-2.5 flex items-center justify-between">
+                            <span className="text-xs text-slate-500 dark:text-slate-400">
+                                Tổng hệ thống: <strong className="text-slate-700 dark:text-slate-200">{(overview.totalUsersAll || 0).toLocaleString('vi-VN')}</strong>
+                            </span>
+                            {renderGrowthBadge(overview.usersGrowth)}
+                        </div>
+                    </div>
+                </div>
+
+                {/* 2. Bài viết đăng tải */}
+                <div
+                    className={`relative overflow-hidden rounded-2xl border p-5 backdrop-blur-xl transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg ${isDark ? 'border-slate-800 bg-[#0c111c]/90' : 'border-slate-200 bg-white shadow-xs'
+                        }`}
+                >
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Bài Viết Đăng Tải
+                        </span>
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                            <FileText className="h-4.5 w-4.5" />
+                        </div>
+                    </div>
+                    <div className="mt-3">
+                        <div className={`text-3xl font-black tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                            {loading ? '...' : (overview.totalPosts || 0).toLocaleString('vi-VN')}
+                        </div>
+                        <div className="mt-2.5 flex items-center justify-between">
+                            <span className="text-xs text-slate-500 dark:text-slate-400">
+                                Tổng hệ thống: <strong className="text-slate-700 dark:text-slate-200">{(overview.totalPostsAll || 0).toLocaleString('vi-VN')}</strong>
+                            </span>
+                            {renderGrowthBadge(overview.postsGrowth)}
+                        </div>
+                    </div>
+                </div>
+
+                {/* 3. Phòng chat Messenger */}
+                <div
+                    className={`relative overflow-hidden rounded-2xl border p-5 backdrop-blur-xl transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg ${isDark ? 'border-slate-800 bg-[#0c111c]/90' : 'border-slate-200 bg-white shadow-xs'
+                        }`}
+                >
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Phòng Chat Messenger
+                        </span>
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400">
+                            <MessageSquare className="h-4.5 w-4.5" />
+                        </div>
+                    </div>
+                    <div className="mt-3">
+                        <div className={`text-3xl font-black tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                            {loading ? '...' : (overview.totalNewRooms || 0).toLocaleString('vi-VN')}
+                        </div>
+                        <div className="mt-2.5 flex items-center justify-between">
+                            <span className="text-xs text-slate-500 dark:text-slate-400">
+                                Tổng hệ thống: <strong className="text-slate-700 dark:text-slate-200">{(overview.totalRoomsAll || 0).toLocaleString('vi-VN')}</strong>
+                            </span>
+                            {renderGrowthBadge(overview.roomsGrowth)}
+                        </div>
+                    </div>
+                </div>
+
+                {/* 4. Tổng Tương tác */}
+                <div
+                    className={`relative overflow-hidden rounded-2xl border p-5 backdrop-blur-xl transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg ${isDark ? 'border-slate-800 bg-[#0c111c]/90' : 'border-slate-200 bg-white shadow-xs'
+                        }`}
                 >
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                             Tổng Tương Tác
                         </span>
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
-                            <Sparkles className="h-4.5 w-4.5" />
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                            <Flame className="h-4.5 w-4.5" />
                         </div>
                     </div>
                     <div className="mt-3">
@@ -330,17 +406,18 @@ function AnalyticsAdmin() {
                             {loading ? '...' : (overview.totalInteractions || 0).toLocaleString('vi-VN')}
                         </div>
                         <div className="mt-2.5 flex items-center justify-between">
-                            <span className="text-xs text-slate-500 dark:text-slate-400">Likes + Comments</span>
+                            <span className="text-xs text-slate-500 dark:text-slate-400">
+                                Trung bình <strong className="text-slate-700 dark:text-slate-200">{overview.avgInteractionsPerPost || 0}</strong> lượt / bài
+                            </span>
                             {renderGrowthBadge(overview.interactionsGrowth)}
                         </div>
                     </div>
                 </div>
 
-                {/* 2. Lượt Thích */}
+                {/* 5. Lượt Thích */}
                 <div
-                    className={`relative overflow-hidden rounded-2xl border p-5 backdrop-blur-xl transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg ${
-                        isDark ? 'border-slate-800 bg-[#0c111c]/90' : 'border-slate-200 bg-white shadow-xs'
-                    }`}
+                    className={`relative overflow-hidden rounded-2xl border p-5 backdrop-blur-xl transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg ${isDark ? 'border-slate-800 bg-[#0c111c]/90' : 'border-slate-200 bg-white shadow-xs'
+                        }`}
                 >
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -361,18 +438,17 @@ function AnalyticsAdmin() {
                     </div>
                 </div>
 
-                {/* 3. Bình luận */}
+                {/* 6. Bình luận */}
                 <div
-                    className={`relative overflow-hidden rounded-2xl border p-5 backdrop-blur-xl transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg ${
-                        isDark ? 'border-slate-800 bg-[#0c111c]/90' : 'border-slate-200 bg-white shadow-xs'
-                    }`}
+                    className={`relative overflow-hidden rounded-2xl border p-5 backdrop-blur-xl transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg ${isDark ? 'border-slate-800 bg-[#0c111c]/90' : 'border-slate-200 bg-white shadow-xs'
+                        }`}
                 >
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                             Bình Luận (Comments)
                         </span>
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400">
-                            <MessageSquare className="h-4.5 w-4.5" />
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                            <Sparkles className="h-4.5 w-4.5" />
                         </div>
                     </div>
                     <div className="mt-3">
@@ -380,38 +456,10 @@ function AnalyticsAdmin() {
                             {loading ? '...' : (overview.totalComments || 0).toLocaleString('vi-VN')}
                         </div>
                         <div className="mt-2.5 flex items-center justify-between">
-                            <span className="text-xs text-slate-500 dark:text-slate-400">Thảo luận cộng đồng</span>
-                            {renderGrowthBadge(overview.commentsGrowth)}
-                        </div>
-                    </div>
-                </div>
-
-                {/* 4. Tỷ lệ gắn kết & Bài viết */}
-                <div
-                    className={`relative overflow-hidden rounded-2xl border p-5 backdrop-blur-xl transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg ${
-                        isDark ? 'border-slate-800 bg-[#0c111c]/90' : 'border-slate-200 bg-white shadow-xs'
-                    }`}
-                >
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                            Tỷ Lệ Gắn Kết
-                        </span>
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                            <Flame className="h-4.5 w-4.5" />
-                        </div>
-                    </div>
-                    <div className="mt-3">
-                        <div className="flex items-baseline gap-2">
-                            <div className={`text-3xl font-black tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                                {loading ? '...' : `${overview.avgInteractionsPerPost || 0}`}
-                            </div>
-                            <span className="text-xs font-semibold text-slate-400">lượt / bài</span>
-                        </div>
-                        <div className="mt-2.5 flex items-center justify-between text-xs">
-                            <span className="text-slate-500 dark:text-slate-400">
-                                Tổng <strong className="text-slate-800 dark:text-slate-200">{overview.totalPosts || 0}</strong> bài trong kỳ
+                            <span className="text-xs text-slate-500 dark:text-slate-400">
+                                Trung bình <strong className="text-slate-700 dark:text-slate-200">{overview.avgCommentsPerPost || 0}</strong> bl / bài
                             </span>
-                            {renderGrowthBadge(overview.postsGrowth)}
+                            {renderGrowthBadge(overview.commentsGrowth)}
                         </div>
                     </div>
                 </div>
@@ -421,9 +469,8 @@ function AnalyticsAdmin() {
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                 {/* Timeline Visual Chart (2 Columns) */}
                 <div
-                    className={`lg:col-span-2 rounded-2xl border p-6 backdrop-blur-xl ${
-                        isDark ? 'border-slate-800/80 bg-[#0c111c]/90 shadow-lg shadow-black/20' : 'border-slate-200 bg-white shadow-xs'
-                    }`}
+                    className={`lg:col-span-2 rounded-2xl border p-6 backdrop-blur-xl ${isDark ? 'border-slate-800/80 bg-[#0c111c]/90 shadow-lg shadow-black/20' : 'border-slate-200 bg-white shadow-xs'
+                        }`}
                 >
                     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-2.5">
@@ -441,24 +488,24 @@ function AnalyticsAdmin() {
                         </div>
 
                         {/* Metric Selector Pills */}
-                        <div className="flex items-center gap-1.5 text-xs">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs">
                             {[
-                                { id: 'interactions', label: 'Tất cả', color: 'bg-blue-600' },
+                                { id: 'interactions', label: 'Tương tác', color: 'bg-blue-600' },
                                 { id: 'likes', label: 'Likes', color: 'bg-rose-500' },
                                 { id: 'comments', label: 'Comments', color: 'bg-sky-500' },
                                 { id: 'posts', label: 'Bài viết', color: 'bg-amber-500' },
+                                { id: 'users', label: 'User mới', color: 'bg-emerald-600' },
                             ].map((btn) => (
                                 <button
                                     key={btn.id}
                                     type="button"
                                     onClick={() => setChartMetric(btn.id)}
-                                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
-                                        chartMetric === btn.id
-                                            ? `${btn.color} text-white shadow-xs`
-                                            : isDark
+                                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${chartMetric === btn.id
+                                        ? `${btn.color} text-white shadow-xs`
+                                        : isDark
                                             ? 'bg-slate-800/60 text-slate-400 hover:text-white'
                                             : 'bg-slate-100 text-slate-600 hover:text-slate-900'
-                                    }`}
+                                        }`}
                                 >
                                     {btn.label}
                                 </button>
@@ -500,6 +547,9 @@ function AnalyticsAdmin() {
                                             } else if (chartMetric === 'posts') {
                                                 currentVal = point.posts || 0;
                                                 barColor = 'from-amber-600 to-yellow-400';
+                                            } else if (chartMetric === 'users') {
+                                                currentVal = point.users || 0;
+                                                barColor = 'from-emerald-600 to-teal-400';
                                             }
 
                                             // Khi val = 0 thì height = 0, không còn bị chấm dẹt xấu xí
@@ -512,7 +562,7 @@ function AnalyticsAdmin() {
                                                 >
                                                     {/* Hover Tooltip */}
                                                     <div className="absolute -top-11 z-30 hidden -translate-x-1/2 whitespace-nowrap rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-white shadow-xl group-hover:block left-1/2 pointer-events-none">
-                                                        {point.label}: {currentVal} ({point.likes || 0} Likes • {point.comments || 0} Comments • {point.posts || 0} Bài)
+                                                        {point.label}: {currentVal} ({point.likes || 0} Likes • {point.comments || 0} Cmt • {point.posts || 0} Bài • {point.users || 0} User)
                                                     </div>
 
                                                     {currentVal > 0 ? (
@@ -560,9 +610,8 @@ function AnalyticsAdmin() {
 
                 {/* Khung Giờ Cao Điểm - Thiết kế dải 24h & 4 Khung thời gian trực quan (Bỏ bảng bingo calculator) */}
                 <div
-                    className={`rounded-2xl border p-6 backdrop-blur-xl ${
-                        isDark ? 'border-slate-800/80 bg-[#0c111c]/90 shadow-lg shadow-black/20' : 'border-slate-200 bg-white shadow-xs'
-                    }`}
+                    className={`rounded-2xl border p-6 backdrop-blur-xl ${isDark ? 'border-slate-800/80 bg-[#0c111c]/90 shadow-lg shadow-black/20' : 'border-slate-200 bg-white shadow-xs'
+                        }`}
                 >
                     <div className="mb-4 flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
@@ -580,15 +629,14 @@ function AnalyticsAdmin() {
 
                     {/* Peak Hour Banner */}
                     <div
-                        className={`mb-4 flex items-center justify-between rounded-xl border p-3 ${
-                            peakHourInfo
-                                ? isDark
-                                    ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
-                                    : 'border-amber-200 bg-amber-50/80 text-amber-800'
-                                : isDark
+                        className={`mb-4 flex items-center justify-between rounded-xl border p-3 ${peakHourInfo
+                            ? isDark
+                                ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
+                                : 'border-amber-200 bg-amber-50/80 text-amber-800'
+                            : isDark
                                 ? 'border-slate-800 bg-slate-900/40 text-slate-400'
                                 : 'border-slate-100 bg-slate-50 text-slate-600'
-                        }`}
+                            }`}
                     >
                         <div className="flex items-center gap-2">
                             <span className="flex h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
@@ -620,13 +668,12 @@ function AnalyticsAdmin() {
                                         >
                                             <div
                                                 style={{ height: `${percent}%` }}
-                                                className={`w-full rounded-t-xs transition-all ${
-                                                    isPeak
-                                                        ? 'bg-amber-500 shadow-xs'
-                                                        : count > 0
+                                                className={`w-full rounded-t-xs transition-all ${isPeak
+                                                    ? 'bg-amber-500 shadow-xs'
+                                                    : count > 0
                                                         ? 'bg-blue-600 group-hover:bg-blue-500'
                                                         : 'bg-slate-200 dark:bg-slate-800'
-                                                }`}
+                                                    }`}
                                             />
                                         </div>
                                     );
@@ -687,9 +734,8 @@ function AnalyticsAdmin() {
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                 {/* Content Quality & Media Type (1 Column) */}
                 <div
-                    className={`rounded-2xl border p-6 backdrop-blur-xl ${
-                        isDark ? 'border-slate-800/80 bg-[#0c111c]/90 shadow-lg shadow-black/20' : 'border-slate-200 bg-white shadow-xs'
-                    }`}
+                    className={`rounded-2xl border p-6 backdrop-blur-xl ${isDark ? 'border-slate-800/80 bg-[#0c111c]/90 shadow-lg shadow-black/20' : 'border-slate-200 bg-white shadow-xs'
+                        }`}
                 >
                     <div className="mb-5 flex items-center gap-2.5">
                         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400">
@@ -729,9 +775,8 @@ function AnalyticsAdmin() {
                         {/* Status Breakdown Pills */}
                         <div className="grid grid-cols-2 gap-2 pt-2">
                             <div
-                                className={`rounded-xl border p-3 ${
-                                    isDark ? 'border-slate-800 bg-slate-900/40' : 'border-slate-100 bg-slate-50'
-                                }`}
+                                className={`rounded-xl border p-3 ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-slate-100 bg-slate-50'
+                                    }`}
                             >
                                 <div className="text-xs font-semibold text-slate-400">Đang hoạt động</div>
                                 <div className="mt-1 text-lg font-black text-emerald-600 dark:text-emerald-400">
@@ -739,9 +784,8 @@ function AnalyticsAdmin() {
                                 </div>
                             </div>
                             <div
-                                className={`rounded-xl border p-3 ${
-                                    isDark ? 'border-slate-800 bg-slate-900/40' : 'border-slate-100 bg-slate-50'
-                                }`}
+                                className={`rounded-xl border p-3 ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-slate-100 bg-slate-50'
+                                    }`}
                             >
                                 <div className="text-xs font-semibold text-slate-400">Đang ẩn / Xem xét</div>
                                 <div className="mt-1 text-lg font-black text-rose-500">
@@ -761,9 +805,8 @@ function AnalyticsAdmin() {
 
                 {/* Top Hashtags Analytics (2 Columns) */}
                 <div
-                    className={`lg:col-span-2 rounded-2xl border p-6 backdrop-blur-xl ${
-                        isDark ? 'border-slate-800/80 bg-[#0c111c]/90 shadow-lg shadow-black/20' : 'border-slate-200 bg-white shadow-xs'
-                    }`}
+                    className={`lg:col-span-2 rounded-2xl border p-6 backdrop-blur-xl ${isDark ? 'border-slate-800/80 bg-[#0c111c]/90 shadow-lg shadow-black/20' : 'border-slate-200 bg-white shadow-xs'
+                        }`}
                 >
                     <div className="mb-5 flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
@@ -792,9 +835,8 @@ function AnalyticsAdmin() {
                             {topTags.map((tag, idx) => (
                                 <div
                                     key={idx}
-                                    className={`flex items-center justify-between rounded-xl border p-3.5 transition hover:border-blue-500/40 ${
-                                        isDark ? 'border-slate-800/80 bg-slate-900/40' : 'border-slate-100 bg-slate-50/70'
-                                    }`}
+                                    className={`flex items-center justify-between rounded-xl border p-3.5 transition hover:border-blue-500/40 ${isDark ? 'border-slate-800/80 bg-slate-900/40' : 'border-slate-100 bg-slate-50/70'
+                                        }`}
                                 >
                                     <div className="flex items-center gap-2.5 min-w-0">
                                         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-blue-600/15 text-[11px] font-extrabold text-blue-600 dark:text-blue-400">
@@ -826,9 +868,8 @@ function AnalyticsAdmin() {
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 {/* Top Liked Posts */}
                 <div
-                    className={`rounded-2xl border p-6 backdrop-blur-xl ${
-                        isDark ? 'border-slate-800/80 bg-[#0c111c]/90 shadow-lg shadow-black/20' : 'border-slate-200 bg-white shadow-xs'
-                    }`}
+                    className={`rounded-2xl border p-6 backdrop-blur-xl ${isDark ? 'border-slate-800/80 bg-[#0c111c]/90 shadow-lg shadow-black/20' : 'border-slate-200 bg-white shadow-xs'
+                        }`}
                 >
                     <div className="mb-5 flex items-center justify-between border-b border-slate-200/60 dark:border-slate-800/60 pb-3.5">
                         <div className="flex items-center gap-2.5">
@@ -857,11 +898,10 @@ function AnalyticsAdmin() {
                             {topPosts.map((post, idx) => (
                                 <div
                                     key={post._id}
-                                    className={`flex items-start justify-between gap-3 rounded-xl border p-3.5 transition ${
-                                        isDark
-                                            ? 'border-white/5 bg-white/[0.02] hover:border-blue-500/30 hover:bg-white/[0.04]'
-                                            : 'border-slate-100 bg-slate-50/70 hover:bg-slate-100/80 hover:border-slate-200'
-                                    }`}
+                                    className={`flex items-start justify-between gap-3 rounded-xl border p-3.5 transition ${isDark
+                                        ? 'border-white/5 bg-white/[0.02] hover:border-blue-500/30 hover:bg-white/[0.04]'
+                                        : 'border-slate-100 bg-slate-50/70 hover:bg-slate-100/80 hover:border-slate-200'
+                                        }`}
                                 >
                                     <div className="flex items-start gap-3 min-w-0">
                                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-xs font-black text-rose-600 dark:text-rose-400">
@@ -892,9 +932,8 @@ function AnalyticsAdmin() {
 
                 {/* Top Active & Influential Users */}
                 <div
-                    className={`rounded-2xl border p-6 backdrop-blur-xl ${
-                        isDark ? 'border-slate-800/80 bg-[#0c111c]/90 shadow-lg shadow-black/20' : 'border-slate-200 bg-white shadow-xs'
-                    }`}
+                    className={`rounded-2xl border p-6 backdrop-blur-xl ${isDark ? 'border-slate-800/80 bg-[#0c111c]/90 shadow-lg shadow-black/20' : 'border-slate-200 bg-white shadow-xs'
+                        }`}
                 >
                     <div className="mb-5 flex items-center justify-between border-b border-slate-200/60 dark:border-slate-800/60 pb-3.5">
                         <div className="flex items-center gap-2.5">
@@ -923,11 +962,10 @@ function AnalyticsAdmin() {
                             {topUsers.map((user, idx) => (
                                 <div
                                     key={user._id}
-                                    className={`flex items-center justify-between gap-3 rounded-xl border p-3.5 transition ${
-                                        isDark
-                                            ? 'border-white/5 bg-white/[0.02] hover:border-blue-500/30 hover:bg-white/[0.04]'
-                                            : 'border-slate-100 bg-slate-50/70 hover:bg-slate-100/80 hover:border-slate-200'
-                                    }`}
+                                    className={`flex items-center justify-between gap-3 rounded-xl border p-3.5 transition ${isDark
+                                        ? 'border-white/5 bg-white/[0.02] hover:border-blue-500/30 hover:bg-white/[0.04]'
+                                        : 'border-slate-100 bg-slate-50/70 hover:bg-slate-100/80 hover:border-slate-200'
+                                        }`}
                                 >
                                     <div className="flex items-center gap-3 min-w-0">
                                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-blue-600/15 text-xs font-black text-blue-600 dark:text-blue-400">
