@@ -21,8 +21,8 @@ function AdminPagination({ page = 1, totalPages = 1, total = 0, limit = 10, onPa
     if (!totalPages || totalPages <= 1) {
         if (total > 0) {
             return (
-                <div className={`mt-6 flex items-center justify-between border-t pt-4 text-xs font-semibold ${isDark ? 'border-white/10 text-gray-400' : 'border-slate-200 text-slate-500'}`}>
-                    <span>Tổng số: <strong className="text-indigo-500">{total}</strong> kết quả</span>
+                <div className={`flex items-center justify-between border-t px-6 py-4 text-xs font-semibold ${isDark ? 'border-white/10 text-gray-400' : 'border-slate-200 text-slate-500'}`}>
+                    <span>Tổng số: <strong className="text-blue-500">{total}</strong> kết quả</span>
                     <span>Trang 1 / 1</span>
                 </div>
             );
@@ -80,12 +80,12 @@ function AdminPagination({ page = 1, totalPages = 1, total = 0, limit = 10, onPa
     const toItem = Math.min(page * limit, total);
 
     return (
-        <div className={`mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t pt-4 text-xs select-none ${
+        <div className={`flex flex-col sm:flex-row items-center justify-between gap-4 border-t px-6 py-4 text-xs select-none ${
             isDark ? 'border-white/10 text-gray-300' : 'border-slate-200 text-slate-600'
         }`}>
             {/* Total items stats */}
             <div className="font-medium">
-                Hiển thị <strong className="text-indigo-400">{fromItem}-{toItem}</strong> trên tổng <strong className="text-indigo-400">{total}</strong> bản ghi
+                Hiển thị <strong className="text-blue-600 dark:text-blue-400">{fromItem}-{toItem}</strong> trên tổng <strong className="text-blue-600 dark:text-blue-400">{total}</strong> bản ghi
             </div>
 
             {/* Pagination Controls */}
@@ -138,7 +138,7 @@ function AdminPagination({ page = 1, totalPages = 1, total = 0, limit = 10, onPa
                                 onClick={() => onPageChange(p)}
                                 className={`flex h-8 min-w-[32px] px-2 items-center justify-center rounded-xl text-xs font-bold transition ${
                                     isCurrent
-                                        ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+                                        ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
                                         : isDark
                                         ? 'border border-white/10 bg-white/5 text-gray-300 hover:bg-white/10'
                                         : 'border border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -190,7 +190,7 @@ function AdminPagination({ page = 1, totalPages = 1, total = 0, limit = 10, onPa
                             max={totalPages}
                             value={jumpInput}
                             onChange={(e) => setJumpInput(e.target.value)}
-                            className={`h-8 w-12 rounded-xl border text-center text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500/50 ${
+                            className={`h-8 w-12 rounded-xl border text-center text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-500/50 ${
                                 isDark ? 'border-white/10 bg-white/5 text-white' : 'border-slate-200 bg-slate-50 text-slate-900'
                             }`}
                         />
@@ -198,7 +198,7 @@ function AdminPagination({ page = 1, totalPages = 1, total = 0, limit = 10, onPa
                     <button
                         type="submit"
                         title="Chuyển trang"
-                        className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-400 hover:bg-indigo-500/30 transition border border-indigo-500/30"
+                        className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-400 hover:bg-blue-500/25 transition border border-blue-500/30"
                     >
                         <CornerDownLeft className="h-3.5 w-3.5" />
                     </button>

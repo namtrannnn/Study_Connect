@@ -12,6 +12,7 @@ router.get("/stats", controller.getOverviewStats);
 
 // 2. Users Management
 router.get("/users", controller.getUsers);
+router.get("/users/:id", controller.getUserDetail);
 router.patch("/users/:id/status", controller.updateUserStatus);
 router.patch("/users/:id/role", controller.updateUserRole);
 router.delete("/users/:id", controller.softDeleteUser);

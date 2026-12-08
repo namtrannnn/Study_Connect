@@ -12,6 +12,11 @@ export const getAdminUsers = async (params = {}) => {
     return res.data;
 };
 
+export const getAdminUserDetail = async (userId) => {
+    const res = await httpRequest.get(`/admin/users/${userId}`);
+    return res.data;
+};
+
 export const updateUserStatus = async (userId, status) => {
     const res = await httpRequest.patch(`/admin/users/${userId}/status`, { status });
     return res.data;

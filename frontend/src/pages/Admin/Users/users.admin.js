@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-
     Search,
     Shield,
     ShieldCheck,
@@ -9,8 +8,6 @@ import {
     Unlock,
     Trash2,
     Loader2,
-    ChevronLeft,
-    ChevronRight,
     UserCheck,
     UserX,
     Eye,
@@ -19,9 +16,17 @@ import {
     Calendar,
     FileText,
     Users as UsersIcon,
+    Heart,
+    MessageSquare,
+    AlertTriangle,
+    Copy,
+    Check,
+    Globe,
+    Clock,
+    CheckCircle2,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { getAdminUsers, updateUserStatus, updateUserRole, softDeleteAdminUser } from '../../../services/adminServices';
+import { getAdminUsers, getAdminUserDetail, updateUserStatus, updateUserRole, softDeleteAdminUser } from '../../../services/adminServices';
 import { useAdminTheme } from '../../../layout/Admin/index.jsx';
 import useDebounce from '../../../hooks/useDebounce';
 import ConfirmModal from '../../../components/ConfirmModal';
@@ -37,7 +42,51 @@ function UsersAdmin() {
     const [roleFilter, setRoleFilter] = useState('all');
     const [actionLoadingId, setActionLoadingId] = useState('');
     const [selectedUserDetail, setSelectedUserDetail] = useState(null);
+    const [userDetailLoading, setUserDetailLoading] = useState(false);
+    const [userDetailExtra, setUserDetailExtra] = useState({ stats: null, recentPosts: [] });
+    const [currentUserIsSuperAdmin, setCurrentUserIsSuperAdmin] = useState(false);
+    const [copiedId, setCopiedId] = useState(false);
     const [confirmModal, setConfirmModal] = useState({ isOpen: false });
+
+    const canManageUser = (u) => {
+        if (!u) return false;
+        if (u.isSuperAdmin) return false;
+        if (u.role === 'admin' && !currentUserIsSuperAdmin) return false;
+        return true;
+    };
+
+    const handleOpenUserDetail = async (userObj) => {
+        setSelectedUserDetail(userObj);
+        setUserDetailExtra({ stats: null, recentPosts: [] });
+        setCopiedId(false);
+        try {
+            setUserDetailLoading(true);
+            const res = await getAdminUserDetail(userObj._id);
+            if (res?.code === 200 && res.data) {
+                if (typeof res.data.currentUserIsSuperAdmin === 'boolean') {
+                    setCurrentUserIsSuperAdmin(res.data.currentUserIsSuperAdmin);
+                }
+                if (res.data.user) {
+                    setSelectedUserDetail((prev) => (prev ? { ...prev, ...res.data.user } : res.data.user));
+                }
+                setUserDetailExtra({
+                    stats: res.data.stats || null,
+                    recentPosts: res.data.recentPosts || [],
+                });
+            }
+        } catch (err) {
+            console.error('Lỗi tải chi tiết người dùng:', err);
+        } finally {
+            setUserDetailLoading(false);
+        }
+    };
+
+    const handleCopyUserId = (id) => {
+        navigator.clipboard?.writeText(id);
+        setCopiedId(true);
+        toast.success('Đã sao chép User ID');
+        setTimeout(() => setCopiedId(false), 1800);
+    };
 
     // Apply existing useDebounce hook
     const debouncedKeyword = useDebounce(keyword.trim(), 400);
@@ -55,6 +104,7 @@ function UsersAdmin() {
 
             if (res?.code === 200) {
                 setUsers(res.data.users || []);
+                setCurrentUserIsSuperAdmin(Boolean(res.data.currentUserIsSuperAdmin));
                 setPagination(res.data.pagination || { page: 1, limit: 10, totalPages: 1, total: 0 });
             } else {
                 toast.error(res?.message || 'Không thể tải danh sách người dùng');
@@ -278,7 +328,7 @@ function UsersAdmin() {
                                     return (
                                         <tr
                                             key={u._id}
-                                            onClick={() => setSelectedUserDetail(u)}
+                                            onClick={() => handleOpenUserDetail(u)}
                                             className={`cursor-pointer transition ${isDark ? 'hover:bg-white/[0.03]' : 'hover:bg-slate-50'}`}
                                         >
                                             <td className="px-6 py-4">
@@ -308,13 +358,15 @@ function UsersAdmin() {
                                             <td className="px-6 py-4">
                                                 <span
                                                     className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                                                        isAdmin
-                                                            ? 'bg-amber-500/20 text-amber-500 border border-amber-500/30'
-                                                            : 'bg-indigo-500/20 text-indigo-500 border border-indigo-500/30'
+                                                        u.isSuperAdmin
+                                                            ? 'bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/40'
+                                                            : isAdmin
+                                                            ? 'bg-amber-500/15 text-amber-500 border border-amber-500/30'
+                                                            : 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30'
                                                     }`}
                                                 >
                                                     <Shield className="h-3 w-3" />
-                                                    {isAdmin ? 'Admin' : 'Member'}
+                                                    {u.isSuperAdmin ? 'Super Admin' : isAdmin ? 'Admin' : 'Member'}
                                                 </span>
                                             </td>
 
@@ -337,60 +389,64 @@ function UsersAdmin() {
 
                                             <td className="px-6 py-4 text-right">
                                                 {isProcessing ? (
-                                                    <Loader2 className="ml-auto h-5 w-5 animate-spin text-indigo-500" />
+                                                    <Loader2 className="ml-auto h-5 w-5 animate-spin text-blue-500" />
                                                 ) : (
                                                     <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
                                                         <button
                                                             type="button"
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
-                                                                setSelectedUserDetail(u);
+                                                                handleOpenUserDetail(u);
                                                             }}
-                                                            className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-500 transition hover:bg-indigo-500/20"
+                                                            className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-500/10 text-blue-500 transition hover:bg-blue-500/20"
                                                             title="Xem chi tiết"
                                                         >
                                                             <Eye className="h-4 w-4" />
                                                         </button>
 
-                                                        <button
-                                                            type="button"
-                                                            onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                handleToggleRole(u);
-                                                            }}
-                                                            className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500 transition hover:bg-amber-500/20"
-                                                            title={isAdmin ? 'Hạ quyền xuống User' : 'Nâng quyền Admin'}
-                                                        >
-                                                            <ShieldCheck className="h-4 w-4" />
-                                                        </button>
+                                                        {canManageUser(u) && (
+                                                            <>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        handleToggleRole(u);
+                                                                    }}
+                                                                    className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500 transition hover:bg-amber-500/20"
+                                                                    title={isAdmin ? 'Hạ quyền xuống User' : 'Nâng quyền Admin'}
+                                                                >
+                                                                    <ShieldCheck className="h-4 w-4" />
+                                                                </button>
 
-                                                        <button
-                                                            type="button"
-                                                            onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                handleToggleStatus(u);
-                                                            }}
-                                                            className={`flex h-8 w-8 items-center justify-center rounded-xl transition ${
-                                                                isBlocked
-                                                                    ? 'bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20'
-                                                                    : 'bg-rose-500/10 text-rose-500 hover:bg-rose-500/20'
-                                                            }`}
-                                                            title={isBlocked ? 'Mở khóa tài khoản' : 'Khóa tài khoản (Ban)'}
-                                                        >
-                                                            {isBlocked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
-                                                        </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        handleToggleStatus(u);
+                                                                    }}
+                                                                    className={`flex h-8 w-8 items-center justify-center rounded-xl transition ${
+                                                                        isBlocked
+                                                                            ? 'bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20'
+                                                                            : 'bg-rose-500/10 text-rose-500 hover:bg-rose-500/20'
+                                                                    }`}
+                                                                    title={isBlocked ? 'Mở khóa tài khoản' : 'Khóa tài khoản (Ban)'}
+                                                                >
+                                                                    {isBlocked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+                                                                </button>
 
-                                                        <button
-                                                            type="button"
-                                                            onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                handleDeleteUser(u);
-                                                            }}
-                                                            className="flex h-8 w-8 items-center justify-center rounded-xl bg-red-500/10 text-red-500 transition hover:bg-red-500/20"
-                                                            title="Xóa mềm"
-                                                        >
-                                                            <Trash2 className="h-4 w-4" />
-                                                        </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        handleDeleteUser(u);
+                                                                    }}
+                                                                    className="flex h-8 w-8 items-center justify-center rounded-xl bg-red-500/10 text-red-500 transition hover:bg-red-500/20"
+                                                                    title="Xóa mềm"
+                                                                >
+                                                                    <Trash2 className="h-4 w-4" />
+                                                                </button>
+                                                            </>
+                                                        )}
                                                     </div>
                                                 )}
                                             </td>
@@ -411,7 +467,7 @@ function UsersAdmin() {
                 />
             </div>
 
-            {/* USER DETAIL MODAL */}
+            {/* USER DETAIL MODAL (360° View) */}
             {selectedUserDetail && createPortal(
                 <div
                     onClick={() => setSelectedUserDetail(null)}
@@ -419,13 +475,12 @@ function UsersAdmin() {
                 >
                     <div
                         onClick={(e) => e.stopPropagation()}
-                        className={`relative w-full max-w-lg overflow-hidden rounded-3xl border p-6 shadow-2xl space-y-6 ${isDark ? 'border-white/10 bg-[#0f172a] text-white' : 'border-slate-200 bg-white text-slate-900'}`}
+                        className={`relative w-full max-w-2xl max-h-[90vh] overflow-y-auto no-scrollbar rounded-3xl border p-6 shadow-2xl space-y-5 ${isDark ? 'border-slate-800 bg-[#0b1120] text-white' : 'border-slate-200 bg-white text-slate-900'}`}
                     >
-
                         {/* Header & Close */}
-                        <div className="flex items-center justify-between border-b pb-4 border-white/10">
-                            <div className="flex items-center gap-2 font-bold text-sm text-indigo-500">
-                                <Shield className="h-4 w-4" /> Chi tiết Người dùng
+                        <div className={`flex items-center justify-between border-b pb-4 ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
+                            <div className="flex items-center gap-2 font-bold text-sm text-blue-600 dark:text-blue-400">
+                                <Shield className="h-4 w-4" /> Hồ sơ Chi tiết Người dùng
                             </div>
                             <button
                                 type="button"
@@ -437,108 +492,279 @@ function UsersAdmin() {
                         </div>
 
                         {/* User Profile Overview Card */}
-                        <div className="flex items-center gap-4">
-                            <img
-                                src={selectedUserDetail.avatar || 'https://via.placeholder.com/150'}
-                                alt="Avatar"
-                                className="h-16 w-16 shrink-0 rounded-3xl object-cover ring-2 ring-indigo-500/50 shadow-lg"
-                            />
+                        <div className="flex flex-col sm:flex-row sm:items-start gap-4">
+                            <div className="relative shrink-0 self-start">
+                                <img
+                                    src={selectedUserDetail.avatar || 'https://via.placeholder.com/150'}
+                                    alt="Avatar"
+                                    className="h-16 w-16 rounded-2xl object-cover ring-2 ring-blue-500/40 shadow-md"
+                                />
+                                <span
+                                    title={selectedUserDetail.statusOnline === 'online' ? 'Đang trực tuyến' : 'Ngoại tuyến'}
+                                    className={`absolute -bottom-1 -right-1 h-4 w-4 rounded-full border-2 ${isDark ? 'border-[#0b1120]' : 'border-white'} ${
+                                        selectedUserDetail.statusOnline === 'online'
+                                            ? 'bg-emerald-500'
+                                            : selectedUserDetail.statusOnline === 'away'
+                                            ? 'bg-amber-500'
+                                            : 'bg-slate-400'
+                                    }`}
+                                />
+                            </div>
                             <div className="min-w-0 flex-1">
-                                <h3 className="text-base font-extrabold truncate">{selectedUserDetail.fullName}</h3>
-                                <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-slate-500'}`}>@{selectedUserDetail.username || 'user'}</p>
-                                <div className="mt-2 flex flex-wrap gap-2">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <h3 className="text-lg font-extrabold truncate">{selectedUserDetail.fullName}</h3>
+                                    {selectedUserDetail.isVerified && (
+                                        <span
+                                            title="Tài khoản đã xác thực"
+                                            className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 px-2 py-0.5 text-[10px] font-bold text-blue-600 dark:text-blue-400 border border-blue-500/25"
+                                        >
+                                            <CheckCircle2 className="h-3 w-3" /> Đã xác thực
+                                        </span>
+                                    )}
+                                </div>
+                                <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>@{selectedUserDetail.username || 'user'}</p>
+
+                                {/* Tiểu sử (chỉ hiển thị nếu có) */}
+                                {selectedUserDetail.bio && (
+                                    <p className={`mt-2 text-xs leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                                        {selectedUserDetail.bio}
+                                    </p>
+                                )}
+
+                                {/* Status Badges */}
+                                <div className="mt-2.5 flex flex-wrap gap-2">
                                     <span
                                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                                             selectedUserDetail.role === 'admin'
-                                                ? 'bg-amber-500/20 text-amber-500 border border-amber-500/30'
-                                                : 'bg-indigo-500/20 text-indigo-500 border border-indigo-500/30'
+                                                ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30'
+                                                : 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30'
                                         }`}
                                     >
                                         <Shield className="h-3 w-3" />
-                                        {selectedUserDetail.role === 'admin' ? 'Administrator' : 'Member'}
+                                        {selectedUserDetail.isSuperAdmin
+                                            ? 'Super Admin'
+                                            : selectedUserDetail.role === 'admin'
+                                            ? 'Administrator'
+                                            : 'Member'}
                                     </span>
 
                                     <span
                                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                                             selectedUserDetail.status === 'blocked'
-                                                ? 'bg-rose-500/20 text-rose-500 border border-rose-500/30'
-                                                : 'bg-emerald-500/20 text-emerald-500 border border-emerald-500/30'
+                                                ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
+                                                : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
                                         }`}
                                     >
                                         {selectedUserDetail.status === 'blocked' ? <UserX className="h-3 w-3" /> : <UserCheck className="h-3 w-3" />}
                                         {selectedUserDetail.status === 'blocked' ? 'Đã bị khóa' : 'Hoạt động'}
                                     </span>
+
+                                    <span
+                                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
+                                            isDark ? 'border-slate-700 bg-slate-800/70 text-slate-300' : 'border-slate-200 bg-slate-100 text-slate-600'
+                                        }`}
+                                    >
+                                        {selectedUserDetail.isPrivate ? <Lock className="h-3 w-3" /> : <Globe className="h-3 w-3" />}
+                                        {selectedUserDetail.isPrivate ? 'Riêng tư' : 'Công khai'}
+                                    </span>
                                 </div>
                             </div>
                         </div>
 
-                        {/* Detailed Metrics Grid */}
-                        <div className="grid grid-cols-3 gap-3 text-center">
-                            <div className={`rounded-2xl border p-3 ${isDark ? 'border-white/5 bg-white/[0.02]' : 'border-slate-100 bg-slate-50'}`}>
-                                <div className="text-lg font-extrabold text-indigo-500">{selectedUserDetail.postCount || 0}</div>
-                                <div className={`text-[11px] font-medium flex items-center justify-center gap-1 mt-0.5 ${isDark ? 'text-gray-400' : 'text-slate-500'}`}>
-                                    <FileText className="h-3 w-3" /> Bài viết
+                        {/* Detailed Metrics Grid (4 Cards) */}
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <div className={`rounded-2xl border p-3.5 ${isDark ? 'border-slate-800 bg-slate-900/50' : 'border-slate-100 bg-slate-50/80'}`}>
+                                <div className="flex items-center justify-between text-[11px] font-semibold text-slate-400">
+                                    <span>Bài viết</span>
+                                    <FileText className="h-3.5 w-3.5 text-blue-500" />
+                                </div>
+                                <div className="mt-1 text-xl font-black text-blue-600 dark:text-blue-400">
+                                    {userDetailExtra.stats ? userDetailExtra.stats.postCount : (selectedUserDetail.postCount || 0)}
+                                </div>
+                                {userDetailExtra.stats && (
+                                    <div className="mt-0.5 text-[10px] text-slate-400">
+                                        {userDetailExtra.stats.activePosts} hiện • {userDetailExtra.stats.hiddenPosts} ẩn
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className={`rounded-2xl border p-3.5 ${isDark ? 'border-slate-800 bg-slate-900/50' : 'border-slate-100 bg-slate-50/80'}`}>
+                                <div className="flex items-center justify-between text-[11px] font-semibold text-slate-400">
+                                    <span>Kết nối</span>
+                                    <UsersIcon className="h-3.5 w-3.5 text-sky-500" />
+                                </div>
+                                <div className="mt-1 text-xl font-black text-sky-600 dark:text-sky-400">
+                                    {selectedUserDetail.followers?.length || 0}
+                                </div>
+                                <div className="mt-0.5 text-[10px] text-slate-400">
+                                    Theo dõi {selectedUserDetail.following?.length || 0} người
                                 </div>
                             </div>
-                            <div className={`rounded-2xl border p-3 ${isDark ? 'border-white/5 bg-white/[0.02]' : 'border-slate-100 bg-slate-50'}`}>
-                                <div className="text-lg font-extrabold text-indigo-500">{selectedUserDetail.followers?.length || 0}</div>
-                                <div className={`text-[11px] font-medium flex items-center justify-center gap-1 mt-0.5 ${isDark ? 'text-gray-400' : 'text-slate-500'}`}>
-                                    <UsersIcon className="h-3 w-3" /> Followers
+
+                            <div className={`rounded-2xl border p-3.5 ${isDark ? 'border-slate-800 bg-slate-900/50' : 'border-slate-100 bg-slate-50/80'}`}>
+                                <div className="flex items-center justify-between text-[11px] font-semibold text-slate-400">
+                                    <span>Tương tác</span>
+                                    <Heart className="h-3.5 w-3.5 text-rose-500" />
+                                </div>
+                                <div className="mt-1 text-xl font-black text-rose-500">
+                                    {userDetailLoading ? '...' : (userDetailExtra.stats?.likesReceived ?? 0)}
+                                </div>
+                                <div className="mt-0.5 text-[10px] text-slate-400">
+                                    Tim nhận • {userDetailExtra.stats?.commentsWritten ?? 0} bình luận
                                 </div>
                             </div>
-                            <div className={`rounded-2xl border p-3 ${isDark ? 'border-white/5 bg-white/[0.02]' : 'border-slate-100 bg-slate-50'}`}>
-                                <div className="text-lg font-extrabold text-indigo-500">{selectedUserDetail.following?.length || 0}</div>
-                                <div className={`text-[11px] font-medium flex items-center justify-center gap-1 mt-0.5 ${isDark ? 'text-gray-400' : 'text-slate-500'}`}>
-                                    <UsersIcon className="h-3 w-3" /> Following
+
+                            <div className={`rounded-2xl border p-3.5 ${
+                                (userDetailExtra.stats?.totalReports || 0) > 0
+                                    ? isDark ? 'border-rose-500/30 bg-rose-500/10' : 'border-rose-200 bg-rose-50/70'
+                                    : isDark ? 'border-slate-800 bg-slate-900/50' : 'border-slate-100 bg-slate-50/80'
+                            }`}>
+                                <div className="flex items-center justify-between text-[11px] font-semibold text-slate-400">
+                                    <span>Báo cáo</span>
+                                    <AlertTriangle className={`h-3.5 w-3.5 ${(userDetailExtra.stats?.totalReports || 0) > 0 ? 'text-rose-500' : 'text-emerald-500'}`} />
+                                </div>
+                                <div className={`mt-1 text-xl font-black ${(userDetailExtra.stats?.totalReports || 0) > 0 ? 'text-rose-500' : 'text-emerald-500'}`}>
+                                    {userDetailLoading ? '...' : (userDetailExtra.stats?.totalReports ?? 0)}
+                                </div>
+                                <div className="mt-0.5 text-[10px] text-slate-400">
+                                    {userDetailExtra.stats?.pendingReports > 0
+                                        ? `${userDetailExtra.stats.pendingReports} đang chờ xử lý`
+                                        : 'Không có vi phạm chờ'}
                                 </div>
                             </div>
                         </div>
 
                         {/* Additional Information */}
-                        <div className={`rounded-2xl border p-4 space-y-2 text-xs ${isDark ? 'border-white/5 bg-white/[0.02]' : 'border-slate-100 bg-slate-50'}`}>
-                            <div className="flex items-center gap-2">
-                                <Mail className={`h-4 w-4 ${isDark ? 'text-gray-400' : 'text-slate-400'}`} />
-                                <span className={`font-semibold ${isDark ? 'text-gray-300' : 'text-slate-700'}`}>Email:</span>
-                                <span className="font-bold text-indigo-400">{selectedUserDetail.email}</span>
+                        <div className={`rounded-2xl border p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-slate-100 bg-slate-50/80'}`}>
+                            <div className="flex items-center gap-2 min-w-0">
+                                <Mail className="h-4 w-4 shrink-0 text-slate-400" />
+                                <span className={`font-semibold shrink-0 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Email:</span>
+                                <span className="font-bold text-blue-600 dark:text-blue-400 truncate">{selectedUserDetail.email}</span>
                             </div>
+
+                            <div className="flex items-center gap-2 min-w-0">
+                                <Shield className="h-4 w-4 shrink-0 text-slate-400" />
+                                <span className={`font-semibold shrink-0 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>ID:</span>
+                                <span className="font-mono text-[11px] truncate text-slate-500 dark:text-slate-400">{selectedUserDetail._id}</span>
+                                <button
+                                    type="button"
+                                    onClick={() => handleCopyUserId(selectedUserDetail._id)}
+                                    title="Sao chép ID"
+                                    className="ml-auto shrink-0 rounded-lg p-1 text-slate-400 hover:bg-blue-500/10 hover:text-blue-500 transition"
+                                >
+                                    {copiedId ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+                                </button>
+                            </div>
+
                             <div className="flex items-center gap-2">
-                                <Calendar className={`h-4 w-4 ${isDark ? 'text-gray-400' : 'text-slate-400'}`} />
-                                <span className={`font-semibold ${isDark ? 'text-gray-300' : 'text-slate-700'}`}>Ngày tham gia:</span>
+                                <Calendar className="h-4 w-4 shrink-0 text-slate-400" />
+                                <span className={`font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Tham gia:</span>
                                 <span>{new Date(selectedUserDetail.createdAt).toLocaleString('vi-VN')}</span>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                                <Clock className="h-4 w-4 shrink-0 text-slate-400" />
+                                <span className={`font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Cập nhật:</span>
+                                <span>{selectedUserDetail.updatedAt ? new Date(selectedUserDetail.updatedAt).toLocaleString('vi-VN') : '—'}</span>
                             </div>
                         </div>
 
+                        {/* Recent Posts by this User */}
+                        <div className="space-y-2.5">
+                            <div className="flex items-center justify-between">
+                                <h4 className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                                    Bài viết gần đây ({userDetailExtra.recentPosts.length})
+                                </h4>
+                            </div>
+
+                            {userDetailLoading ? (
+                                <div className="flex items-center justify-center py-6 text-xs text-slate-400 gap-2">
+                                    <Loader2 className="h-4 w-4 animate-spin text-blue-500" /> Đang tải hoạt động...
+                                </div>
+                            ) : userDetailExtra.recentPosts.length === 0 ? (
+                                <div className={`rounded-2xl border p-4 text-center text-xs text-slate-400 ${isDark ? 'border-slate-800 bg-slate-900/30' : 'border-slate-100 bg-slate-50'}`}>
+                                    Người dùng này chưa đăng bài viết nào.
+                                </div>
+                            ) : (
+                                <div className="space-y-2">
+                                    {userDetailExtra.recentPosts.map((post) => (
+                                        <div
+                                            key={post._id}
+                                            className={`flex items-center justify-between gap-3 rounded-xl border p-3 text-xs ${isDark ? 'border-slate-800/80 bg-slate-900/40' : 'border-slate-100 bg-slate-50/70'}`}
+                                        >
+                                            <div className="min-w-0 flex-1">
+                                                <p className={`truncate font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                                                    {post.content || 'Bài viết chứa hình ảnh / media'}
+                                                </p>
+                                                <div className="mt-1 flex items-center gap-3 text-[10px] text-slate-400">
+                                                    <span>{new Date(post.createdAt).toLocaleString('vi-VN')}</span>
+                                                    <span className="flex items-center gap-1 text-rose-500 font-semibold">
+                                                        <Heart className="h-3 w-3" /> {post.likesCount || 0}
+                                                    </span>
+                                                    <span className="flex items-center gap-1 text-blue-500 font-semibold">
+                                                        <MessageSquare className="h-3 w-3" /> {post.commentsCount || 0}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <span
+                                                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                                    post.status === 'active'
+                                                        ? 'bg-emerald-500/15 text-emerald-500'
+                                                        : 'bg-rose-500/15 text-rose-500'
+                                                }`}
+                                            >
+                                                {post.status === 'active' ? 'Hiển thị' : 'Đang ẩn'}
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
                         {/* Quick Actions Footer */}
-                        <div className={`flex flex-wrap items-center justify-end gap-2 border-t pt-4 ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
-                            <button
-                                type="button"
-                                onClick={() => handleToggleRole(selectedUserDetail)}
-                                className="flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs font-bold text-amber-500 transition hover:bg-amber-500/20"
-                            >
-                                <ShieldCheck className="h-4 w-4" />
-                                {selectedUserDetail.role === 'admin' ? 'Hạ xuống User' : 'Nâng Admin'}
-                            </button>
+                        <div className={`flex flex-wrap items-center justify-end gap-2 border-t pt-4 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+                            {!canManageUser(selectedUserDetail) ? (
+                                <div className={`flex w-full items-center justify-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${isDark ? 'border-amber-500/20 bg-amber-500/10 text-amber-300' : 'border-amber-200 bg-amber-50 text-amber-700'}`}>
+                                    <Shield className="h-4 w-4 shrink-0" />
+                                    <span>
+                                        {selectedUserDetail.isSuperAdmin
+                                            ? 'Tài khoản Super Admin được bảo vệ tuyệt đối.'
+                                            : 'Chỉ Super Admin mới có quyền hạ quyền, khóa hoặc xóa tài khoản Admin khác.'}
+                                    </span>
+                                </div>
+                            ) : (
+                                <>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleToggleRole(selectedUserDetail)}
+                                        className="flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs font-bold text-amber-500 transition hover:bg-amber-500/20"
+                                    >
+                                        <ShieldCheck className="h-4 w-4" />
+                                        {selectedUserDetail.role === 'admin' ? 'Hạ xuống User' : 'Nâng Admin'}
+                                    </button>
 
-                            <button
-                                type="button"
-                                onClick={() => handleToggleStatus(selectedUserDetail)}
-                                className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
-                                    selectedUserDetail.status === 'blocked'
-                                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20'
-                                        : 'border-rose-500/30 bg-rose-500/10 text-rose-500 hover:bg-rose-500/20'
-                                }`}
-                            >
-                                {selectedUserDetail.status === 'blocked' ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
-                                {selectedUserDetail.status === 'blocked' ? 'Mở khóa' : 'Khóa tài khoản'}
-                            </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleToggleStatus(selectedUserDetail)}
+                                        className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+                                            selectedUserDetail.status === 'blocked'
+                                                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20'
+                                                : 'border-rose-500/30 bg-rose-500/10 text-rose-500 hover:bg-rose-500/20'
+                                        }`}
+                                    >
+                                        {selectedUserDetail.status === 'blocked' ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+                                        {selectedUserDetail.status === 'blocked' ? 'Mở khóa' : 'Khóa tài khoản'}
+                                    </button>
 
-                            <button
-                                type="button"
-                                onClick={() => handleDeleteUser(selectedUserDetail)}
-                                className="flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs font-bold text-red-500 transition hover:bg-red-500/20"
-                            >
-                                <Trash2 className="h-4 w-4" /> Xóa mềm
-                            </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleDeleteUser(selectedUserDetail)}
+                                        className="flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs font-bold text-red-500 transition hover:bg-red-500/20"
+                                    >
+                                        <Trash2 className="h-4 w-4" /> Xóa mềm
+                                    </button>
+                                </>
+                            )}
                         </div>
                     </div>
                 </div>,
