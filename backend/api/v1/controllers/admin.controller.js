@@ -10,6 +10,31 @@ const HashtagBlacklist = require("../models/hashtagBlacklist.model");
 const { analyzeContentWithAI } = require("../services/aiModeration.service");
 const mongoose = require("mongoose");
 
+const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+function getVNDateParts(date = new Date()) {
+  const vn = new Date(date.getTime() + VN_OFFSET_MS);
+  return {
+    year: vn.getUTCFullYear(),
+    month: vn.getUTCMonth(),
+    day: vn.getUTCDate(),
+  };
+}
+
+function makeVNDate(year, month, day, hour = 0, minute = 0, second = 0, ms = 0) {
+  return new Date(Date.UTC(year, month, day, hour, minute, second, ms) - VN_OFFSET_MS);
+}
+
+function isSuperAdminUser(user) {
+  if (!user || user.role !== "admin") return false;
+  const raw = process.env.SUPER_ADMIN_EMAIL || "trannam231223@gmail.com";
+  const superEmails = raw
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return superEmails.includes(String(user.email || "").trim().toLowerCase());
+}
+
 // Helper to record admin audit log
 async function logAdminActivity(adminId, action, targetType, targetId = "", details = "") {
   try {
@@ -28,8 +53,8 @@ async function logAdminActivity(adminId, action, targetType, targetId = "", deta
 // 1. [GET] /api/v1/admin/stats - Overview Dashboard
 module.exports.getOverviewStats = async (req, res) => {
   try {
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
+    const { year, month, day } = getVNDateParts();
+    const startOfToday = makeVNDate(year, month, day, 0, 0, 0, 0);
 
     const [
       totalUsers,
@@ -59,22 +84,18 @@ module.exports.getOverviewStats = async (req, res) => {
       PostComment.countDocuments({ status: { $ne: "deleted" }, createdAt: { $gte: startOfToday } }),
     ]);
 
-    // Weekly Growth Data (Last 7 Days)
+    // Weekly Growth Data (Last 7 Days in VN Time)
     const last7Days = [];
     for (let i = 6; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      d.setHours(0, 0, 0, 0);
-
-      const nextD = new Date(d);
-      nextD.setDate(nextD.getDate() + 1);
+      const d = makeVNDate(year, month, day - i, 0, 0, 0, 0);
+      const nextD = makeVNDate(year, month, day - i + 1, 0, 0, 0, 0);
 
       const [userCount, postCount] = await Promise.all([
         User.countDocuments({ deleted: false, createdAt: { $gte: d, $lt: nextD } }),
         Post.countDocuments({ status: { $ne: "deleted" }, createdAt: { $gte: d, $lt: nextD } }),
       ]);
 
-      const label = d.toLocaleDateString("vi-VN", { weekday: "short", day: "numeric", month: "numeric" });
+      const label = d.toLocaleDateString("vi-VN", { weekday: "short", day: "numeric", month: "numeric", timeZone: "Asia/Ho_Chi_Minh" });
       last7Days.push({ label, users: userCount, posts: postCount });
     }
 
@@ -178,8 +199,8 @@ module.exports.getUsers = async (req, res) => {
     // Populate post count per user
     const usersWithStats = await Promise.all(
       users.map(async (u) => {
-        const postCount = await Post.countDocuments({ user_id: u._id, deleted: false });
-        return { ...u, postCount };
+        const postCount = await Post.countDocuments({ author: u._id, status: { $ne: "deleted" } });
+        return { ...u, postCount, isSuperAdmin: isSuperAdminUser(u) };
       })
     );
 
@@ -187,6 +208,7 @@ module.exports.getUsers = async (req, res) => {
       code: 200,
       data: {
         users: usersWithStats,
+        currentUserIsSuperAdmin: isSuperAdminUser(req.user),
         pagination: {
           total,
           page: currentPage,
@@ -201,6 +223,91 @@ module.exports.getUsers = async (req, res) => {
   }
 };
 
+// [GET] /api/v1/admin/users/:id - Detailed User 360 View
+module.exports.getUserDetail = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ code: 400, message: "User ID không hợp lệ" });
+    }
+
+    const user = await User.findOne({ _id: id, deleted: false })
+      .select("-password -tokenVersion")
+      .lean();
+
+    if (!user) {
+      return res.status(404).json({ code: 404, message: "Không tìm thấy người dùng" });
+    }
+
+    const userPostIds = await Post.find({ author: user._id, status: { $ne: "deleted" } }).distinct("_id");
+
+    const [
+      postCount,
+      activePosts,
+      hiddenPosts,
+      commentsWritten,
+      engagementAgg,
+      totalReports,
+      pendingReports,
+      recentPostsRaw,
+    ] = await Promise.all([
+      Post.countDocuments({ author: user._id, status: { $ne: "deleted" } }),
+      Post.countDocuments({ author: user._id, status: "active" }),
+      Post.countDocuments({ author: user._id, status: { $in: ["hidden", "pending_admin"] } }),
+      PostComment.countDocuments({ user: user._id, status: { $ne: "deleted" } }),
+      Post.aggregate([
+        { $match: { author: user._id, status: { $ne: "deleted" } } },
+        { $group: { _id: null, likesReceived: { $sum: "$likesCount" } } },
+      ]),
+      Report.countDocuments({
+        $or: [
+          { target_type: "user", target_id: user._id },
+          { target_type: "post", target_id: { $in: userPostIds } },
+        ],
+      }),
+      Report.countDocuments({
+        status: "pending",
+        $or: [
+          { target_type: "user", target_id: user._id },
+          { target_type: "post", target_id: { $in: userPostIds } },
+        ],
+      }),
+      Post.find({ author: user._id, status: { $ne: "deleted" } })
+        .select("_id title caption media postType status likesCount commentsCount createdAt")
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .lean(),
+    ]);
+
+    const likesReceived = engagementAgg?.[0]?.likesReceived || 0;
+
+    return res.status(200).json({
+      code: 200,
+      data: {
+        user: { ...user, isSuperAdmin: isSuperAdminUser(user) },
+        currentUserIsSuperAdmin: isSuperAdminUser(req.user),
+        stats: {
+          postCount,
+          activePosts,
+          hiddenPosts,
+          commentsWritten,
+          likesReceived,
+          totalReports,
+          pendingReports,
+        },
+        recentPosts: recentPostsRaw.map((p) => ({
+          ...p,
+          content: p.caption || p.title || "",
+          images: p.media || [],
+        })),
+      },
+    });
+  } catch (error) {
+    console.error("getUserDetail error:", error);
+    return res.status(500).json({ code: 500, message: "Không thể lấy chi tiết người dùng" });
+  }
+};
+
 // [PATCH] /api/v1/admin/users/:id/status
 module.exports.updateUserStatus = async (req, res) => {
   try {
@@ -211,8 +318,25 @@ module.exports.updateUserStatus = async (req, res) => {
     if (!mongoose.Types.ObjectId.isValid(id)) return res.status(400).json({ message: "User ID không hợp lệ" });
     if (!["active", "blocked"].includes(status)) return res.status(400).json({ message: "Trạng thái không hợp lệ" });
 
-    const user = await User.findOneAndUpdate({ _id: id, deleted: false }, { $set: { status } }, { new: true });
-    if (!user) return res.status(404).json({ message: "Không tìm thấy người dùng" });
+    const targetUser = await User.findOne({ _id: id, deleted: false });
+    if (!targetUser) return res.status(404).json({ message: "Không tìm thấy người dùng" });
+
+    if (String(targetUser._id) === String(adminId)) {
+      return res.status(403).json({ message: "Không thể tự thay đổi trạng thái tài khoản của chính mình" });
+    }
+    if (isSuperAdminUser(targetUser)) {
+      return res.status(403).json({ message: "Không thể thay đổi trạng thái tài khoản Super Admin" });
+    }
+    if (targetUser.role === "admin" && !isSuperAdminUser(req.user)) {
+      return res.status(403).json({ message: "Chỉ Super Admin mới có quyền khóa/mở khóa tài khoản Admin khác" });
+    }
+
+    targetUser.status = status;
+    if (status === "blocked") {
+      targetUser.tokenVersion = (targetUser.tokenVersion || 0) + 1;
+    }
+    await targetUser.save();
+    const user = targetUser;
 
     await logAdminActivity(
       adminId,
@@ -239,8 +363,25 @@ module.exports.updateUserRole = async (req, res) => {
     if (!mongoose.Types.ObjectId.isValid(id)) return res.status(400).json({ message: "User ID không hợp lệ" });
     if (!["user", "admin"].includes(role)) return res.status(400).json({ message: "Vai trò không hợp lệ" });
 
-    const user = await User.findOneAndUpdate({ _id: id, deleted: false }, { $set: { role } }, { new: true });
-    if (!user) return res.status(404).json({ message: "Không tìm thấy người dùng" });
+    const targetUser = await User.findOne({ _id: id, deleted: false });
+    if (!targetUser) return res.status(404).json({ message: "Không tìm thấy người dùng" });
+
+    if (String(targetUser._id) === String(adminId)) {
+      return res.status(403).json({ message: "Không thể tự thay đổi vai trò tài khoản của chính mình" });
+    }
+    if (isSuperAdminUser(targetUser)) {
+      return res.status(403).json({ message: "Không thể hạ quyền tài khoản Super Admin" });
+    }
+    if (targetUser.role === "admin" && !isSuperAdminUser(req.user)) {
+      return res.status(403).json({ message: "Chỉ Super Admin mới có quyền hạ quyền tài khoản Admin khác" });
+    }
+
+    targetUser.role = role;
+    if (role !== "admin") {
+      targetUser.tokenVersion = (targetUser.tokenVersion || 0) + 1;
+    }
+    await targetUser.save();
+    const user = targetUser;
 
     await logAdminActivity(adminId, "change_user_role", "user", user._id, `Đổi vai trò người dùng @${user.username} thành ${role}`);
 
@@ -259,8 +400,24 @@ module.exports.softDeleteUser = async (req, res) => {
 
     if (!mongoose.Types.ObjectId.isValid(id)) return res.status(400).json({ message: "User ID không hợp lệ" });
 
-    const user = await User.findOneAndUpdate({ _id: id }, { $set: { deleted: true, deletedAt: new Date() } }, { new: true });
-    if (!user) return res.status(404).json({ message: "Không tìm thấy người dùng" });
+    const targetUser = await User.findOne({ _id: id, deleted: false });
+    if (!targetUser) return res.status(404).json({ message: "Không tìm thấy người dùng" });
+
+    if (String(targetUser._id) === String(adminId)) {
+      return res.status(403).json({ message: "Không thể tự xóa tài khoản của chính mình" });
+    }
+    if (isSuperAdminUser(targetUser)) {
+      return res.status(403).json({ message: "Không thể xóa tài khoản Super Admin" });
+    }
+    if (targetUser.role === "admin" && !isSuperAdminUser(req.user)) {
+      return res.status(403).json({ message: "Chỉ Super Admin mới có quyền xóa tài khoản Admin khác" });
+    }
+
+    targetUser.deleted = true;
+    targetUser.deletedAt = new Date();
+    targetUser.tokenVersion = (targetUser.tokenVersion || 0) + 1;
+    await targetUser.save();
+    const user = targetUser;
 
     await logAdminActivity(adminId, "soft_delete_user", "user", user._id, `Xóa mềm tài khoản @${user.username}`);
 
@@ -1082,11 +1239,11 @@ module.exports.getInteractionAnalytics = async (req, res) => {
   try {
     const { range = "7d", startDate: customStart, endDate: customEnd } = req.query;
 
-    const now = new Date();
-    let start = new Date();
+    const { year, month, day } = getVNDateParts();
+    let start = makeVNDate(year, month, day, 0, 0, 0, 0);
     let end = new Date();
-    let prevStart = new Date();
-    let prevEnd = new Date();
+    let prevStart = null;
+    let prevEnd = null;
 
     if (range === "all") {
       const [firstPost, firstLike, firstUser] = await Promise.all([
@@ -1100,55 +1257,48 @@ module.exports.getInteractionAnalytics = async (req, res) => {
         .map((d) => new Date(d).getTime());
 
       if (dates.length > 0) {
-        start = new Date(Math.min(...dates));
+        const firstParts = getVNDateParts(new Date(Math.min(...dates)));
+        start = makeVNDate(firstParts.year, firstParts.month, firstParts.day, 0, 0, 0, 0);
       } else {
-        start.setDate(start.getDate() - 89);
+        start = makeVNDate(year, month, day - 89, 0, 0, 0, 0);
       }
-      start.setHours(0, 0, 0, 0);
       prevStart = null;
       prevEnd = null;
     } else if (range === "today") {
-      start.setHours(0, 0, 0, 0);
-      end.setHours(23, 59, 59, 999);
+      start = makeVNDate(year, month, day, 0, 0, 0, 0);
+      end = makeVNDate(year, month, day, 23, 59, 59, 999);
 
-      prevStart.setDate(prevStart.getDate() - 1);
-      prevStart.setHours(0, 0, 0, 0);
-      prevEnd.setDate(prevEnd.getDate() - 1);
-      prevEnd.setHours(23, 59, 59, 999);
+      prevStart = makeVNDate(year, month, day - 1, 0, 0, 0, 0);
+      prevEnd = makeVNDate(year, month, day - 1, 23, 59, 59, 999);
     } else if (range === "30d") {
-      start.setDate(start.getDate() - 29);
-      start.setHours(0, 0, 0, 0);
-
-      prevEnd = new Date(start);
-      prevEnd.setMilliseconds(prevEnd.getMilliseconds() - 1);
-      prevStart = new Date(start);
-      prevStart.setDate(prevStart.getDate() - 30);
+      start = makeVNDate(year, month, day - 29, 0, 0, 0, 0);
+      prevStart = makeVNDate(year, month, day - 59, 0, 0, 0, 0);
+      prevEnd = makeVNDate(year, month, day - 30, 23, 59, 59, 999);
     } else if (range === "90d") {
-      start.setDate(start.getDate() - 89);
-      start.setHours(0, 0, 0, 0);
-
-      prevEnd = new Date(start);
-      prevEnd.setMilliseconds(prevEnd.getMilliseconds() - 1);
-      prevStart = new Date(start);
-      prevStart.setDate(prevStart.getDate() - 90);
+      start = makeVNDate(year, month, day - 89, 0, 0, 0, 0);
+      prevStart = makeVNDate(year, month, day - 179, 0, 0, 0, 0);
+      prevEnd = makeVNDate(year, month, day - 90, 23, 59, 59, 999);
     } else if (range === "custom" && customStart && customEnd) {
-      start = new Date(customStart);
-      start.setHours(0, 0, 0, 0);
-      end = new Date(customEnd);
-      end.setHours(23, 59, 59, 999);
+      const sParts = String(customStart).split("-").map(Number);
+      const eParts = String(customEnd).split("-").map(Number);
+      if (sParts.length === 3 && eParts.length === 3) {
+        start = makeVNDate(sParts[0], sParts[1] - 1, sParts[2], 0, 0, 0, 0);
+        end = makeVNDate(eParts[0], eParts[1] - 1, eParts[2], 23, 59, 59, 999);
+      } else {
+        const sp = getVNDateParts(new Date(customStart));
+        const ep = getVNDateParts(new Date(customEnd));
+        start = makeVNDate(sp.year, sp.month, sp.day, 0, 0, 0, 0);
+        end = makeVNDate(ep.year, ep.month, ep.day, 23, 59, 59, 999);
+      }
 
       const diffMs = Math.max(86400000, end.getTime() - start.getTime());
       prevEnd = new Date(start.getTime() - 1);
       prevStart = new Date(prevEnd.getTime() - diffMs);
     } else {
       // Default: 7d
-      start.setDate(start.getDate() - 6);
-      start.setHours(0, 0, 0, 0);
-
-      prevEnd = new Date(start);
-      prevEnd.setMilliseconds(prevEnd.getMilliseconds() - 1);
-      prevStart = new Date(start);
-      prevStart.setDate(prevStart.getDate() - 7);
+      start = makeVNDate(year, month, day - 6, 0, 0, 0, 0);
+      prevStart = makeVNDate(year, month, day - 13, 0, 0, 0, 0);
+      prevEnd = makeVNDate(year, month, day - 7, 23, 59, 59, 999);
     }
 
     // 1. Current & Previous Period Metrics
@@ -1211,14 +1361,12 @@ module.exports.getInteractionAnalytics = async (req, res) => {
       avgCommentsPerPost: totalPosts > 0 ? +(totalComments / totalPosts).toFixed(1) : 0,
     };
 
-    // 2. Timeline Breakdown (Trend Graph)
+    // 2. Timeline Breakdown (Trend Graph in VN Time UTC+7)
     const timeline = [];
     if (range === "today") {
       for (let h = 0; h < 24; h += 2) {
-        const hStart = new Date(start);
-        hStart.setHours(h, 0, 0, 0);
-        const hEnd = new Date(start);
-        hEnd.setHours(h + 1, 59, 59, 999);
+        const hStart = makeVNDate(year, month, day, h, 0, 0, 0);
+        const hEnd = makeVNDate(year, month, day, h + 1, 59, 59, 999);
 
         const [likes, comments, posts, users] = await Promise.all([
           PostLike.countDocuments({ createdAt: { $gte: hStart, $lte: hEnd } }),
@@ -1237,17 +1385,14 @@ module.exports.getInteractionAnalytics = async (req, res) => {
         });
       }
     } else {
+      const startParts = getVNDateParts(start);
       const dayDiff = Math.max(1, Math.round((end.getTime() - start.getTime()) / (24 * 60 * 60 * 1000)));
       const step = dayDiff > 35 ? Math.ceil(dayDiff / 14) : 1;
 
       for (let i = 0; i < dayDiff; i += step) {
-        const dStart = new Date(start);
-        dStart.setDate(dStart.getDate() + i);
-        dStart.setHours(0, 0, 0, 0);
-
-        const dEnd = new Date(dStart);
-        dEnd.setDate(dEnd.getDate() + step);
-        dEnd.setMilliseconds(-1);
+        const dStart = makeVNDate(startParts.year, startParts.month, startParts.day + i, 0, 0, 0, 0);
+        const dEndRaw = makeVNDate(startParts.year, startParts.month, startParts.day + i + step, 0, 0, 0, 0);
+        const dEnd = new Date(dEndRaw.getTime() - 1);
         if (dEnd > end) dEnd.setTime(end.getTime());
 
         const [likes, comments, posts, users] = await Promise.all([
@@ -1260,6 +1405,7 @@ module.exports.getInteractionAnalytics = async (req, res) => {
         const label = dStart.toLocaleDateString("vi-VN", {
           day: "2-digit",
           month: "2-digit",
+          timeZone: "Asia/Ho_Chi_Minh",
         });
 
         timeline.push({

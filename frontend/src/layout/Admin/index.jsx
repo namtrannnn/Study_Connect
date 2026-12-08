@@ -206,20 +206,6 @@ function AdminLayout({ children }) {
                         )}
 
                         <div className="flex items-center gap-1 shrink-0">
-                            {!collapsed && (
-                                <button
-                                    type="button"
-                                    onClick={handleLogout}
-                                    className={`h-7 w-7 rounded-lg flex items-center justify-center transition-colors ${isDark
-                                        ? 'text-slate-400 hover:text-rose-400 hover:bg-rose-500/15'
-                                        : 'text-slate-400 hover:text-rose-600 hover:bg-rose-50'
-                                        }`}
-                                    title="Đăng xuất"
-                                >
-                                    <LogOut className="h-3.5 w-3.5" />
-                                </button>
-                            )}
-
                             <button
                                 type="button"
                                 onClick={() => setCollapsed(!collapsed)}
