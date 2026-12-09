@@ -431,15 +431,40 @@ module.exports.softDeleteUser = async (req, res) => {
 // 3. [GET] /api/v1/admin/posts - Post Management
 module.exports.getPosts = async (req, res) => {
   try {
-    const { keyword, postType, status, timeRange, sortBy, page = 1, limit = 9 } = req.query;
+    const { keyword, postType, status, mediaFilter, timeRange, sortBy, page = 1, limit = 9 } = req.query;
     const find = { status: { $ne: "deleted" } };
+    const andConditions = [];
 
     if (postType && postType !== "all") find.postType = postType;
     if (status && status !== "all") find.status = status;
 
+    if (mediaFilter && mediaFilter !== "all") {
+      const hasMedia = { "media.0": { $exists: true } };
+      const noMedia = { $or: [{ media: { $size: 0 } }, { media: { $exists: false } }] };
+      const hasText = { $or: [{ caption: { $regex: /\S/ } }, { title: { $regex: /\S/ } }] };
+      const noText = {
+        $and: [
+          { $or: [{ caption: { $exists: false } }, { caption: "" }, { caption: null }, { caption: { $regex: /^\s*$/ } }] },
+          { $or: [{ title: { $exists: false } }, { title: "" }, { title: null }, { title: { $regex: /^\s*$/ } }] },
+        ],
+      };
+
+      if (mediaFilter === "text_only") {
+        andConditions.push(noMedia, hasText);
+      } else if (mediaFilter === "media_only") {
+        andConditions.push(hasMedia, noText);
+      } else if (mediaFilter === "both") {
+        andConditions.push(hasMedia, hasText);
+      }
+    }
+
     if (keyword && keyword.trim()) {
       const regex = new RegExp(keyword.trim(), "i");
       find.$or = [{ title: regex }, { caption: regex }];
+    }
+
+    if (andConditions.length > 0) {
+      find.$and = andConditions;
     }
 
     // Time range filter
