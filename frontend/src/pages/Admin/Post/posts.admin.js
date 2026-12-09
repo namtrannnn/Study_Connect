@@ -38,6 +38,7 @@ function PostsAdmin() {
     const [pagination, setPagination] = useState({ page: 1, limit: 9, totalPages: 1, total: 0 });
     const [keyword, setKeyword] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
+    const [mediaFilter, setMediaFilter] = useState('all');
     const [timeRange, setTimeRange] = useState('all');
     const [sortBy, setSortBy] = useState('newest');
     const [selectedPost, setSelectedPost] = useState(null);
@@ -53,6 +54,7 @@ function PostsAdmin() {
             const res = await getAdminPosts({
                 keyword: debouncedKeyword,
                 status: statusFilter,
+                mediaFilter,
                 timeRange,
                 sortBy,
                 page,
@@ -76,7 +78,7 @@ function PostsAdmin() {
 
     useEffect(() => {
         fetchPosts(1);
-    }, [debouncedKeyword, statusFilter, timeRange, sortBy]);
+    }, [debouncedKeyword, statusFilter, mediaFilter, timeRange, sortBy]);
 
     const handleToggleStatus = (post) => {
         const isHiding = post.status !== 'hidden';
@@ -173,8 +175,8 @@ function PostsAdmin() {
                         placeholder="Tìm kiếm nội dung bài viết hoặc tác giả..."
                         className={`h-11 w-full rounded-2xl border pl-11 pr-4 text-xs font-medium outline-none transition ${
                             isDark
-                                ? 'border-white/10 bg-white/5 text-white focus:border-indigo-500 placeholder:text-gray-500'
-                                : 'border-slate-200 bg-slate-50 text-slate-900 focus:border-indigo-500 placeholder:text-slate-400'
+                                ? 'border-white/10 bg-white/5 text-white focus:border-blue-500 placeholder:text-gray-500'
+                                : 'border-slate-200 bg-slate-50 text-slate-900 focus:border-blue-500 placeholder:text-slate-400'
                         }`}
                     />
                 </div>
@@ -193,7 +195,7 @@ function PostsAdmin() {
                                 onClick={() => setStatusFilter(item.id)}
                                 className={`rounded-xl px-3 py-1.5 font-semibold transition ${
                                     statusFilter === item.id
-                                        ? 'bg-indigo-600 text-white shadow-md'
+                                        ? 'bg-blue-600 text-white shadow-md'
                                         : isDark
                                         ? 'text-gray-400 hover:text-white'
                                         : 'text-slate-600 hover:text-slate-900'
@@ -203,6 +205,19 @@ function PostsAdmin() {
                             </button>
                         ))}
                     </div>
+
+                    {/* Content Format Filter */}
+                    <AdminSelect
+                        value={mediaFilter}
+                        onChange={(val) => setMediaFilter(val)}
+                        icon={ImageIcon}
+                        options={[
+                            { value: 'all', label: 'Tất cả định dạng' },
+                            { value: 'text_only', label: 'Chỉ có chữ' },
+                            { value: 'media_only', label: 'Chỉ có ảnh' },
+                            { value: 'both', label: 'Cả chữ & ảnh' },
+                        ]}
+                    />
 
                     {/* Time Range Filter */}
                     <AdminSelect
