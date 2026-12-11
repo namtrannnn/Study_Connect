@@ -34,4 +34,5 @@ export const routes = {
     admin_analytics: '/admin/analytics',
     admin_logs: '/admin/logs',
     admin_moderation: '/admin/moderation',
+    admin_room_reports: '/admin/room-reports',
 };

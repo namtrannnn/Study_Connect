@@ -13,6 +13,7 @@ import {
     ChevronLeft,
     ChevronRight,
     ShieldAlert,
+    MessageSquareWarning,
     Sun,
     Moon,
     LogOut,
@@ -105,6 +106,11 @@ function AdminLayout({ children }) {
                     badge: 'AI Phễu',
                 },
                 {
+                    label: 'Báo cáo Nhóm chat',
+                    path: '/admin/room-reports',
+                    icon: MessageSquareWarning,
+                },
+                {
                     label: 'Nhật ký Hệ thống',
                     path: '/admin/logs',
                     icon: History,
@@ -124,6 +130,7 @@ function AdminLayout({ children }) {
     };
 
     const getPageTitle = () => {
+        if (location.pathname.includes('/room-reports')) return { title: 'Báo cáo & Quản lý Nhóm chat', subtitle: 'Xử lý báo cáo nhóm trò chuyện kèm bằng chứng và quản lý trạng thái nhóm' };
         if (location.pathname.includes('/users')) return { title: 'Quản lý Người dùng', subtitle: 'Tìm kiếm, phân quyền, khóa/mở khóa và quản lý tài khoản' };
         if (location.pathname.includes('/posts')) return { title: 'Quản lý Bài viết', subtitle: 'Kiểm duyệt bài đăng, xem nội dung và ẩn/xóa bài vi phạm' };
         if (location.pathname.includes('/comments')) return { title: 'Quản lý Bình luận', subtitle: 'Tìm kiếm và dọn dẹp các bình luận vi phạm tiêu chuẩn' };

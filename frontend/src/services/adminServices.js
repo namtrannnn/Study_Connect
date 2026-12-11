@@ -92,6 +92,27 @@ export const resolveReport = async (reportId, action) => {
     return res.data;
 };
 
+// 6. Group Chat Management & Room Reports
+export const getAdminRoomReports = async (params = {}) => {
+    const res = await httpRequest.get('/admin/room-reports', { params });
+    return res.data;
+};
+
+export const resolveAdminRoomReport = async (reportId, action) => {
+    const res = await httpRequest.patch(`/admin/room-reports/${reportId}/resolve`, { action });
+    return res.data;
+};
+
+export const getAdminGroupRooms = async (params = {}) => {
+    const res = await httpRequest.get('/admin/rooms', { params });
+    return res.data;
+};
+
+export const updateAdminRoomStatus = async (roomId, status) => {
+    const res = await httpRequest.patch(`/admin/rooms/${roomId}/status`, { status });
+    return res.data;
+};
+
 // 7. Hashtags & Blacklist
 export const getAdminHashtags = async (params = {}) => {
     const res = await httpRequest.get('/admin/hashtags', { params });
