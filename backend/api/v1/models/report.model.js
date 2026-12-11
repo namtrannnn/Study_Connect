@@ -9,7 +9,7 @@ const reportSchema = new mongoose.Schema(
     },
     target_type: {
       type: String,
-      enum: ["post", "comment", "user"],
+      enum: ["post", "comment", "user", "room"],
       required: true,
     },
     target_id: {
@@ -33,6 +33,17 @@ const reportSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    evidenceMessages: [
+      {
+        senderId: { type: mongoose.Schema.Types.ObjectId, ref: "user" },
+        senderName: { type: String, default: "" },
+        senderUsername: { type: String, default: "" },
+        content: { type: String, default: "" },
+        type: { type: String, default: "text" },
+        images: [{ type: String }],
+        createdAt: { type: Date },
+      },
+    ],
     status: {
       type: String,
       enum: ["pending", "resolved", "dismissed"],

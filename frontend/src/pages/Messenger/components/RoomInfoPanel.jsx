@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import ThemeSection from './ThemeSection';
 import AddMembersModal from './AddMembersModal';
 import GroupSettingsModal from './GroupSettingsModal';
+import ReportGroupModal from './ReportGroupModal';
 import {
     X,
     Loader2,
@@ -15,6 +16,7 @@ import {
     UserMinus,
     ShieldCheck,
     ShieldOff,
+    ShieldAlert,
     UserPlus,
     Settings2,
 } from 'lucide-react';
@@ -36,6 +38,7 @@ function RoomInfoPanel({ room, currentUser, onClose, onRoomUpdated, onLeaveOrDel
     const [nicknameTargetId, setNicknameTargetId] = useState(null); // userId được đặt biệt danh
     const [showAddMembers, setShowAddMembers] = useState(false);
     const [showSettings, setShowSettings] = useState(false);
+    const [showReportModal, setShowReportModal] = useState(false);
     const [loadingAction, setLoadingAction] = useState('');
     const avatarInputRef = useRef(null);
 
@@ -582,9 +585,18 @@ function RoomInfoPanel({ room, currentUser, onClose, onRoomUpdated, onLeaveOrDel
                     </div>
                 )}
 
-                {/* Rời nhóm */}
+                {/* Báo cáo & Rời nhóm */}
                 {isGroup && (
-                    <div className="mt-4 pb-2">
+                    <div className="mt-4 space-y-2.5 pb-2">
+                        <button
+                            type="button"
+                            onClick={() => setShowReportModal(true)}
+                            className="flex w-full items-center justify-center gap-2 rounded-[22px] border border-amber-200/80 bg-amber-50/80 py-3 text-[14px] font-bold text-amber-600 shadow-sm transition hover:bg-amber-100/80 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400 dark:hover:bg-amber-500/20"
+                        >
+                            <ShieldAlert className="h-4 w-4" />
+                            Báo cáo nhóm chat
+                        </button>
+
                         <button
                             type="button"
                             onClick={handleLeave}
@@ -612,6 +624,17 @@ function RoomInfoPanel({ room, currentUser, onClose, onRoomUpdated, onLeaveOrDel
                 room={room}
                 onClose={() => setShowSettings(false)}
                 onRoomUpdated={onRoomUpdated}
+            />
+        )}
+        {showReportModal && (
+            <ReportGroupModal
+                room={room}
+                onClose={() => setShowReportModal(false)}
+                onSubmitted={async ({ leaveAfterReport }) => {
+                    if (leaveAfterReport) {
+                        await handleLeave();
+                    }
+                }}
             />
         )}
         {/* Modal đặt biệt danh trong nhóm */}

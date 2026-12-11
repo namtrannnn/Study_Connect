@@ -36,6 +36,12 @@ router.get("/reports", controller.getReports);
 router.post("/reports/:id/analyze-ai", controller.analyzeReportWithAI);
 router.patch("/reports/:id/resolve", controller.resolveReport);
 
+// 6. Group Chat Management & Room Reports
+router.get("/room-reports", controller.getRoomReports);
+router.patch("/room-reports/:id/resolve", controller.resolveRoomReport);
+router.get("/rooms", controller.getGroupRooms);
+router.patch("/rooms/:id/status", controller.updateRoomStatus);
+
 // 7. Hashtags & Blacklist
 router.get("/hashtags", controller.getHashtags);
 router.get("/hashtags/:tag/posts", controller.getHashtagPosts);

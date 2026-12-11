@@ -1,6 +1,7 @@
 const User = require("../models/user.model");
 const Post = require("../models/post.model");
 const RoomChat = require("../models/roomChat.model");
+const Chat = require("../models/chat.model");
 const PostLike = require("../models/postLike.model");
 const PostComment = require("../models/postComment.model");
 const PostSave = require("../models/postsave.model");
@@ -761,25 +762,25 @@ module.exports.getComments = async (req, res) => {
     const comments = commentsRaw.map((c) => {
       const postObj = c.post
         ? {
-            ...c.post,
-            user_id: c.post.author || c.post.user_id,
-            author: c.post.author || c.post.user_id,
-            content: c.post.caption || c.post.content || "",
-            images: c.post.media || c.post.images || [],
-          }
+          ...c.post,
+          user_id: c.post.author || c.post.user_id,
+          author: c.post.author || c.post.user_id,
+          content: c.post.caption || c.post.content || "",
+          images: c.post.media || c.post.images || [],
+        }
         : null;
 
       const isToxicFallback = c.status === "hidden";
       const modMeta = c.moderation && c.moderation.evaluatedAt
         ? { ...(c.moderation.toObject ? c.moderation.toObject() : c.moderation) }
         : {
-            isToxic: isToxicFallback,
-            toxicScore: isToxicFallback ? 85 : 0,
-            label: isToxicFallback ? "OFFENSIVE" : "CLEAN",
-            engine: "regex",
-            reason: isToxicFallback ? "Bình luận bị ẩn do vi phạm tiêu chuẩn" : "",
-            evaluatedAt: c.createdAt,
-          };
+          isToxic: isToxicFallback,
+          toxicScore: isToxicFallback ? 85 : 0,
+          label: isToxicFallback ? "OFFENSIVE" : "CLEAN",
+          engine: "regex",
+          reason: isToxicFallback ? "Bình luận bị ẩn do vi phạm tiêu chuẩn" : "",
+          evaluatedAt: c.createdAt,
+        };
 
       if (!modMeta.details) {
         modMeta.details = {
@@ -868,7 +869,7 @@ module.exports.deleteComment = async (req, res) => {
 module.exports.getReports = async (req, res) => {
   try {
     const { status = "all", page = 1, limit = 10 } = req.query;
-    const find = { deleted: false };
+    const find = { deleted: false, target_type: { $ne: "room" } };
     if (status !== "all") find.status = status;
 
     const currentPage = Math.max(1, parseInt(page, 10));
@@ -945,6 +946,12 @@ module.exports.analyzeReportWithAI = async (req, res) => {
     } else if (report.target_type === "user") {
       const u = await User.findById(report.target_id);
       textToAnalyze = u ? `${u.fullName || ""} ${u.bio || ""}` : "";
+    } else if (report.target_type === "room") {
+      const evidenceText = Array.isArray(report.evidenceMessages)
+        ? report.evidenceMessages.map((m) => `${m.senderName || "User"}: ${m.content || ""}`).join(" | ")
+        : "";
+      const room = await RoomChat.findById(report.target_id).select("title").lean();
+      textToAnalyze = `${room?.title || ""} ${evidenceText}`.trim();
       if (u && u.avatar) {
         imageUrls = [u.avatar];
       }
@@ -1589,6 +1596,220 @@ module.exports.getInteractionAnalytics = async (req, res) => {
   } catch (error) {
     console.error("getInteractionAnalytics error:", error);
     return res.status(500).json({ message: "Không thể lấy phân tích tương tác" });
+  }
+};
+
+// 9. Group Chat Management & Room Reports
+module.exports.getRoomReports = async (req, res) => {
+  try {
+    const { status = "all", page = 1, limit = 10 } = req.query;
+    const find = { deleted: false, target_type: "room" };
+    if (status !== "all") find.status = status;
+
+    const currentPage = Math.max(1, parseInt(page, 10));
+    const limitNum = Math.max(1, parseInt(limit, 10));
+    const skip = (currentPage - 1) * limitNum;
+
+    const [total, pendingCount, reports] = await Promise.all([
+      Report.countDocuments(find),
+      Report.countDocuments({ deleted: false, target_type: "room", status: "pending" }),
+      Report.find(find)
+        .populate("reporter_id", "_id fullName username avatar")
+        .populate("resolvedBy", "_id fullName username")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limitNum)
+        .lean(),
+    ]);
+
+    const enrichedReports = await Promise.all(
+      reports.map(async (r) => {
+        const room = await RoomChat.findById(r.target_id)
+          .select("_id title avatar typeRoom status createdBy users createdAt")
+          .populate("createdBy", "_id fullName username avatar")
+          .lean();
+        return {
+          ...r,
+          roomDetails: room
+            ? {
+              ...room,
+              memberCount: Array.isArray(room.users) ? room.users.length : 0,
+            }
+            : null,
+        };
+      })
+    );
+
+    return res.status(200).json({
+      code: 200,
+      data: {
+        reports: enrichedReports,
+        pendingCount,
+        pagination: {
+          total,
+          page: currentPage,
+          limit: limitNum,
+          totalPages: Math.ceil(total / limitNum),
+        },
+      },
+    });
+  } catch (error) {
+    console.error("getRoomReports error:", error);
+    return res.status(500).json({ message: "Không thể lấy danh sách báo cáo nhóm chat" });
+  }
+};
+
+module.exports.resolveRoomReport = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { action } = req.body; // 'block_room' | 'unblock_room' | 'dismiss'
+    const adminId = req.user._id;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: "Report ID không hợp lệ" });
+    }
+    if (!["block_room", "unblock_room", "dismiss"].includes(action)) {
+      return res.status(400).json({ message: "Hành động xử lý không hợp lệ" });
+    }
+
+    const report = await Report.findOne({ _id: id, target_type: "room", deleted: false });
+    if (!report) {
+      return res.status(404).json({ message: "Không tìm thấy báo cáo nhóm chat" });
+    }
+
+    if (action === "block_room") {
+      await RoomChat.findByIdAndUpdate(report.target_id, { $set: { status: "blocked" } });
+      report.status = "resolved";
+      report.resolvedAction = "block_room";
+      report.resolvedBy = adminId;
+      await report.save();
+      await logAdminActivity(adminId, "block_room", "room", report.target_id, `Đã khóa nhóm chat từ báo cáo #${report._id}`);
+    } else if (action === "unblock_room") {
+      await RoomChat.findByIdAndUpdate(report.target_id, { $set: { status: "active" } });
+      report.status = "resolved";
+      report.resolvedAction = "unblock_room";
+      report.resolvedBy = adminId;
+      await report.save();
+      await logAdminActivity(adminId, "unblock_room", "room", report.target_id, `Đã mở khóa nhóm chat từ báo cáo #${report._id}`);
+    } else {
+      report.status = "dismissed";
+      report.resolvedAction = "dismiss";
+      report.resolvedBy = adminId;
+      await report.save();
+      await logAdminActivity(adminId, "dismiss_room_report", "room", report.target_id, `Đã bỏ qua báo cáo nhóm chat #${report._id}`);
+    }
+
+    return res.status(200).json({
+      code: 200,
+      message:
+        action === "block_room"
+          ? "Đã khóa nhóm chat vi phạm"
+          : action === "unblock_room"
+            ? "Đã mở khóa nhóm chat"
+            : "Đã bỏ qua báo cáo",
+      data: report,
+    });
+  } catch (error) {
+    console.error("resolveRoomReport error:", error);
+    return res.status(500).json({ message: "Xử lý báo cáo nhóm chat thất bại" });
+  }
+};
+
+module.exports.getGroupRooms = async (req, res) => {
+  try {
+    const { keyword = "", status = "all", page = 1, limit = 10 } = req.query;
+    const find = { typeRoom: "group", deleted: false };
+    if (status && status !== "all") find.status = status;
+    if (keyword && keyword.trim()) {
+      find.title = new RegExp(keyword.trim(), "i");
+    }
+
+    const currentPage = Math.max(1, parseInt(page, 10));
+    const limitNum = Math.max(1, parseInt(limit, 10));
+    const skip = (currentPage - 1) * limitNum;
+
+    const [total, rooms] = await Promise.all([
+      RoomChat.countDocuments(find),
+      RoomChat.find(find)
+        .select("_id title avatar typeRoom status createdBy users createdAt updatedAt")
+        .populate("createdBy", "_id fullName username avatar")
+        .sort({ updatedAt: -1 })
+        .skip(skip)
+        .limit(limitNum)
+        .lean(),
+    ]);
+
+    const enrichedRooms = await Promise.all(
+      rooms.map(async (room) => {
+        const [messageCount, pendingReportCount] = await Promise.all([
+          Chat.countDocuments({ room_chat_id: room._id, deleted: false }),
+          Report.countDocuments({ target_type: "room", target_id: room._id, status: "pending", deleted: false }),
+        ]);
+        return {
+          ...room,
+          memberCount: Array.isArray(room.users) ? room.users.length : 0,
+          messageCount,
+          pendingReportCount,
+        };
+      })
+    );
+
+    return res.status(200).json({
+      code: 200,
+      data: {
+        rooms: enrichedRooms,
+        pagination: {
+          total,
+          page: currentPage,
+          limit: limitNum,
+          totalPages: Math.ceil(total / limitNum),
+        },
+      },
+    });
+  } catch (error) {
+    console.error("getGroupRooms error:", error);
+    return res.status(500).json({ message: "Không thể lấy danh sách nhóm chat" });
+  }
+};
+
+module.exports.updateRoomStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+    const adminId = req.user._id;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: "Room ID không hợp lệ" });
+    }
+    if (!["active", "blocked"].includes(status)) {
+      return res.status(400).json({ message: "Trạng thái phòng không hợp lệ" });
+    }
+
+    const room = await RoomChat.findOneAndUpdate(
+      { _id: id, typeRoom: "group", deleted: false },
+      { $set: { status } },
+      { new: true }
+    );
+    if (!room) {
+      return res.status(404).json({ message: "Không tìm thấy nhóm chat" });
+    }
+
+    await logAdminActivity(
+      adminId,
+      status === "blocked" ? "block_room" : "unblock_room",
+      "room",
+      room._id,
+      `Đã ${status === "blocked" ? "khóa" : "mở khóa"} nhóm chat "${room.title || room._id}"`
+    );
+
+    return res.status(200).json({
+      code: 200,
+      message: `Đã ${status === "blocked" ? "khóa" : "mở khóa"} nhóm chat`,
+      data: room,
+    });
+  } catch (error) {
+    console.error("updateRoomStatus error:", error);
+    return res.status(500).json({ message: "Cập nhật trạng thái nhóm chat thất bại" });
   }
 };
 

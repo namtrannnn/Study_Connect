@@ -2,6 +2,8 @@ const Report = require("../models/report.model");
 const Post = require("../models/post.model");
 const PostComment = require("../models/postComment.model");
 const User = require("../models/user.model");
+const RoomChat = require("../models/roomChat.model");
+const Chat = require("../models/chat.model");
 const mongoose = require("mongoose");
 const { analyzeContentWithAI } = require("../services/aiModeration.service");
 
@@ -12,7 +14,6 @@ const { analyzeContentWithAI } = require("../services/aiModeration.service");
  */
 async function handleAutoReportModeration({ target_type, target_id, reasonCategory, reason }) {
   try {
-    // 1. Đếm số lượng báo cáo chờ xử lý đối với target này
     const pendingReports = await Report.find({
       target_id,
       target_type,
@@ -21,14 +22,12 @@ async function handleAutoReportModeration({ target_type, target_id, reasonCatego
     });
     const reportCount = pendingReports.length;
 
-    // Ngưỡng 1: Từ 2 người báo cáo trở lên HOẶC lý do khẩn cấp (khiêu dâm 18+, bạo lực)
     const isUrgentCategory = ["sexual_content", "violence"].includes(reasonCategory);
     const shouldTriggerAI = reportCount >= 2 || isUrgentCategory;
 
     let aiResult = null;
 
     if (shouldTriggerAI) {
-      // Kiểm tra xem target này đã từng được phân tích AI gần đây chưa để tái sử dụng
       const existingAnalyzed = pendingReports.find(
         (r) => r.aiAnalysis && r.aiAnalysis.analyzedAt && r.aiAnalysis.toxicScore !== undefined && r.aiAnalysis.toxicScore > 0
       );
@@ -63,13 +62,19 @@ async function handleAutoReportModeration({ target_type, target_id, reasonCatego
           if (u && u.avatar) {
             imageUrls = [u.avatar];
           }
+        } else if (target_type === "room") {
+          const r = pendingReports[0];
+          const evidenceText = Array.isArray(r?.evidenceMessages)
+            ? r.evidenceMessages.map((m) => `${m.senderName || "User"}: ${m.content || ""}`).join(" | ")
+            : "";
+          const room = await RoomChat.findById(target_id).select("title").lean();
+          textToAnalyze = `${room?.title || ""} ${evidenceText}`.trim();
         }
 
         console.log(`[Auto Report AI] 🤖 Kích hoạt Gemini AI quét ngầm cho ${target_type} ${target_id} (${reportCount} lượt báo cáo, ${imageUrls.length} ảnh)`);
         aiResult = await analyzeContentWithAI(textToAnalyze, reason, reasonCategory, imageUrls);
       }
 
-      // Cập nhật kết quả AI cho toàn bộ các báo cáo pending của target này
       if (aiResult) {
         await Report.updateMany(
           { target_id, target_type, status: "pending", deleted: false },
@@ -88,9 +93,6 @@ async function handleAutoReportModeration({ target_type, target_id, reasonCatego
       }
     }
 
-    // Ngưỡng 2: Tự động can thiệp bảo vệ cộng đồng (Auto-Hide)
-    // - Trường hợp A: Đạt >= 3 báo cáo VÀ (AI đánh giá độc hại >= 65% HOẶC suggestedAction === 'hide_post')
-    // - Trường hợp B: Vi phạm đặc biệt nghiêm trọng (18+, bạo lực) và AI chấm độc hại >= 80%
     const isExtremeViolation = aiResult && aiResult.toxicScore >= 80 && isUrgentCategory;
     const isCrowdReportViolation =
       reportCount >= 3 && aiResult && (aiResult.toxicScore >= 65 || aiResult.suggestedAction === "hide_post");
@@ -131,10 +133,10 @@ async function handleAutoReportModeration({ target_type, target_id, reasonCatego
 module.exports.createReport = async (req, res) => {
   try {
     const reporterId = req.user._id;
-    const { target_type, target_id, reasonCategory, reason } = req.body;
+    const { target_type, target_id, reasonCategory, reason, includeRecentMessages = true } = req.body;
 
     // Validate
-    if (!["post", "comment", "user"].includes(target_type)) {
+    if (!["post", "comment", "user", "room"].includes(target_type)) {
       return res.status(400).json({ message: "Loại đối tượng không hợp lệ" });
     }
     if (!mongoose.Types.ObjectId.isValid(target_id)) {
@@ -150,6 +152,7 @@ module.exports.createReport = async (req, res) => {
     if (target_type === "post") target = await Post.findById(target_id);
     else if (target_type === "comment") target = await PostComment.findById(target_id);
     else if (target_type === "user") target = await User.findById(target_id);
+    else if (target_type === "room") target = await RoomChat.findOne({ _id: target_id, deleted: false });
 
     if (!target) {
       return res.status(404).json({ message: "Không tìm thấy đối tượng bị báo cáo" });
@@ -158,6 +161,14 @@ module.exports.createReport = async (req, res) => {
     // Prevent self-report for user type
     if (target_type === "user" && String(target_id) === String(reporterId)) {
       return res.status(400).json({ message: "Không thể báo cáo chính mình" });
+    }
+
+    // Verify member for room report
+    if (target_type === "room") {
+      const isMember = Array.isArray(target.users) && target.users.some((u) => String(u.user_id) === String(reporterId));
+      if (!isMember) {
+        return res.status(403).json({ message: "Bạn không phải thành viên của nhóm chat này" });
+      }
     }
 
     // Prevent duplicate pending report
@@ -172,12 +183,32 @@ module.exports.createReport = async (req, res) => {
       return res.status(409).json({ message: "Bạn đã báo cáo nội dung này rồi" });
     }
 
+    let evidenceMessages = [];
+    if (target_type === "room" && includeRecentMessages !== false) {
+      const recentMsgs = await Chat.find({ room_chat_id: target_id, deleted: false })
+        .sort({ createdAt: -1 })
+        .limit(10)
+        .populate("user_id", "fullName username")
+        .lean();
+
+      evidenceMessages = recentMsgs.reverse().map((m) => ({
+        senderId: m.user_id?._id || m.user_id || null,
+        senderName: m.user_id?.fullName || "Thành viên",
+        senderUsername: m.user_id?.username || "",
+        content: m.content || "",
+        type: m.type || "text",
+        images: Array.isArray(m.images) ? m.images.map((img) => img?.url).filter(Boolean) : [],
+        createdAt: m.createdAt,
+      }));
+    }
+
     const report = await Report.create({
       reporter_id: reporterId,
       target_type,
       target_id,
       reasonCategory,
       reason: reason?.trim() || "",
+      evidenceMessages,
     });
 
     // Kích hoạt cơ chế kiểm duyệt báo cáo thông minh ngầm (non-blocking)
