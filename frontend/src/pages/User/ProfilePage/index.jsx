@@ -811,14 +811,27 @@ export default function ProfilePage() {
                                 )}
 
                                 {/* List of Highlights */}
-                                {highlights.map((item) => (
+                                {highlights.map((item) => {
+                                    const isEmpty = !item.stories || item.stories.length === 0;
+                                    return (
                                     <button
                                         key={item._id}
                                         type="button"
-                                        onClick={() => setActiveHighlight(item)}
-                                        className="group flex flex-col items-center gap-1.5 shrink-0 py-0.5 overflow-visible"
+                                        onClick={() => {
+                                            if (isEmpty) {
+                                                toast.info(
+                                                    isOwnProfile
+                                                        ? `Tin nổi bật "${item.title}" không còn story nào (đã bị xóa). Bạn có thể xóa tin nổi bật này.`
+                                                        : `Tin nổi bật "${item.title}" hiện không có story nào.`,
+                                                    { autoClose: 4000 }
+                                                );
+                                                return;
+                                            }
+                                            setActiveHighlight(item);
+                                        }}
+                                        className={`group flex flex-col items-center gap-1.5 shrink-0 py-0.5 overflow-visible ${isEmpty ? 'opacity-50' : ''}`}
                                     >
-                                        <div className="relative p-[3px] rounded-full bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 transition-transform duration-200 group-hover:scale-105 shrink-0">
+                                        <div className={`relative p-[3px] rounded-full transition-transform duration-200 group-hover:scale-105 shrink-0 ${isEmpty ? 'bg-gray-400' : 'bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600'}`}>
                                             <img
                                                 src={
                                                     item.coverImage ||
@@ -829,12 +842,18 @@ export default function ProfilePage() {
                                                 alt={item.title}
                                                 className="h-16 w-16 rounded-full border-2 border-white object-cover dark:border-[#18181b] shrink-0"
                                             />
+                                            {isEmpty && (
+                                                <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40">
+                                                    <span className="text-white text-lg">⚠️</span>
+                                                </div>
+                                            )}
                                         </div>
                                         <span className="max-w-[70px] truncate text-[11px] font-semibold text-gray-800 dark:text-gray-200">
                                             {item.title}
                                         </span>
                                     </button>
-                                ))}
+                                    );
+                                })}
                             </div>
                         </div>
                     )}

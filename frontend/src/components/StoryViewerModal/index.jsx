@@ -77,6 +77,8 @@ export default function StoryViewerModal({
     // Delete confirm modal state
     const [showConfirmDelete, setShowConfirmDelete] = useState(false);
     const [showConfirmDeleteHighlight, setShowConfirmDeleteHighlight] = useState(false);
+    const [showConfirmDeleteForce, setShowConfirmDeleteForce] = useState(false); // confirm xóa khi đang trong highlight
+    const [forceDeleteHighlightCount, setForceDeleteHighlightCount] = useState(0);
     const [deleting, setDeleting] = useState(false);
     const [deletedStoryIds, setDeletedStoryIds] = useState([]);
 
@@ -349,19 +351,26 @@ export default function StoryViewerModal({
     };
 
     // Delete story handler
-    const handleDeleteCurrentStory = async () => {
+    const handleDeleteCurrentStory = async (force = false) => {
         if (!currentStory?._id) return;
         const deletedId = currentStory._id;
         setDeleting(true);
         try {
-            const res = await deleteStory(deletedId);
+            const res = await deleteStory(deletedId, { force });
+            if (res.code === 200 && res.inHighlights) {
+                // Story đang dùng trong highlight — hiện confirm dialog thêm
+                setDeleting(false);
+                setShowConfirmDelete(false);
+                setForceDeleteHighlightCount(res.highlightCount || 1);
+                setShowConfirmDeleteForce(true);
+                return;
+            }
             if (res.code === 200) {
                 toast.success('Đã xóa story');
                 setShowConfirmDelete(false);
+                setShowConfirmDeleteForce(false);
 
-                // Instantly filter out deleted story locally
                 setDeletedStoryIds((prev) => [...prev, deletedId]);
-
                 const remainingStories = currentStories.filter((s) => s._id !== deletedId);
 
                 if (onDeleteSuccess) onDeleteSuccess(deletedId);
@@ -823,6 +832,18 @@ export default function StoryViewerModal({
                 title="Xóa Album Tin Nổi Bật"
                 message={`Bạn có chắc chắn muốn xóa album "${highlight?.title}"? Các story gốc trong kho lưu trữ sẽ không bị ảnh hưởng.`}
                 confirmText="Xóa Album"
+                confirmColor="red"
+                isLoading={deleting}
+            />
+
+            {/* Confirm Force Delete Story (đang được dùng trong highlight) */}
+            <ConfirmModal
+                isOpen={showConfirmDeleteForce}
+                onClose={() => setShowConfirmDeleteForce(false)}
+                onConfirm={() => handleDeleteCurrentStory(true)}
+                title="Story đang được dùng trong Tin Nổi Bật"
+                message={`Story này đang được lưu trong ${forceDeleteHighlightCount} tin nổi bật. Nếu xóa, story sẽ bị gỡ khỏi highlight đó — và nếu highlight chỉ còn mình nó thì highlight cũng sẽ bị xóa luôn.`}
+                confirmText="Vẫn Xóa"
                 confirmColor="red"
                 isLoading={deleting}
             />

@@ -1,0 +1,237 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Sơ đồ quan hệ Collection" id="db-schema">
+    <mxGraphModel grid="0" pageWidth="2400" pageHeight="1800">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+
+        <!-- ========== USERS (trung tâm) ========== -->
+        <mxCell id="users" value="users" style="swimlane;startSize=30;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="980" y="300" width="210" height="250" as="geometry"/></mxCell>
+        <mxCell value="_id: ObjectId (PK)" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="985" y="333" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="fullName: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="985" y="353" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="email: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="985" y="373" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="username: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="985" y="393" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="role: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="985" y="413" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="followers: [ObjectId]" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="985" y="433" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="following: [ObjectId]" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="985" y="453" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="isPrivate: Boolean" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="985" y="473" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="status: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="985" y="493" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="isVerified: Boolean" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="985" y="513" width="200" height="20" as="geometry"/></mxCell>
+
+        <!-- ========== POSTS ========== -->
+        <mxCell id="posts" value="posts" style="swimlane;startSize=30;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="600" y="100" width="210" height="270" as="geometry"/></mxCell>
+        <mxCell value="_id: ObjectId (PK)" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="605" y="133" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="author: ObjectId → users" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="605" y="153" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="caption: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="605" y="173" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="media: [Object]" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="605" y="193" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="postType: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="605" y="213" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="hashtags: [String]" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="605" y="233" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="visibility: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="605" y="253" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="status: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="605" y="273" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="moderationStatus: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="605" y="293" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="moderationSource: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="605" y="313" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="requestId: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="605" y="333" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="contentVersion: Number" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="605" y="353" width="200" height="20" as="geometry"/></mxCell>
+
+        <!-- ========== COMMENTS ========== -->
+        <mxCell id="comments" value="comments" style="swimlane;startSize=30;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="200" y="100" width="210" height="250" as="geometry"/></mxCell>
+        <mxCell value="_id: ObjectId (PK)" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="205" y="133" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="post: ObjectId → posts" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="205" y="153" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="user: ObjectId → users" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="205" y="173" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="content: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="205" y="193" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="parentComment: ObjectId" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="205" y="213" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="status: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="205" y="233" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="moderation: Object" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="205" y="253" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="likesCount: Number" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="205" y="273" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="isPinned: Boolean" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="205" y="293" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="isEdited: Boolean" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="205" y="313" width="200" height="20" as="geometry"/></mxCell>
+
+        <!-- ========== POST LIKES ========== -->
+        <mxCell id="postlikes" value="post_likes" style="swimlane;startSize=30;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="200" y="420" width="210" height="130" as="geometry"/></mxCell>
+        <mxCell value="_id: ObjectId (PK)" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="205" y="453" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="post: ObjectId → posts" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="205" y="473" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="user: ObjectId → users" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="205" y="493" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="createdAt: Date" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="205" y="513" width="200" height="20" as="geometry"/></mxCell>
+
+        <!-- ========== COMMENT LIKES ========== -->
+        <mxCell id="commentlikes" value="comment_likes" style="swimlane;startSize=30;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="200" y="620" width="210" height="130" as="geometry"/></mxCell>
+        <mxCell value="_id: ObjectId (PK)" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="205" y="653" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="comment: ObjectId → comments" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="205" y="673" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="user: ObjectId → users" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="205" y="693" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="createdAt: Date" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="205" y="713" width="200" height="20" as="geometry"/></mxCell>
+
+        <!-- ========== POST SAVE ========== -->
+        <mxCell id="postsave" value="post_saves" style="swimlane;startSize=30;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="600" y="450" width="210" height="130" as="geometry"/></mxCell>
+        <mxCell value="_id: ObjectId (PK)" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="605" y="483" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="post: ObjectId → posts" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="605" y="503" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="user: ObjectId → users" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="605" y="523" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="collection: ObjectId → collections" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="605" y="543" width="200" height="20" as="geometry"/></mxCell>
+
+        <!-- ========== COLLECTIONS ========== -->
+        <mxCell id="collections" value="collections" style="swimlane;startSize=30;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="600" y="650" width="210" height="130" as="geometry"/></mxCell>
+        <mxCell value="_id: ObjectId (PK)" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="605" y="683" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="user: ObjectId → users" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="605" y="703" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="name: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="605" y="723" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="createdAt: Date" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="605" y="743" width="200" height="20" as="geometry"/></mxCell>
+
+        <!-- ========== STORIES ========== -->
+        <mxCell id="stories" value="stories" style="swimlane;startSize=30;fillColor=#f8cecc;strokeColor=#b85450;fontSize=14;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="980" y="100" width="210" height="190" as="geometry"/></mxCell>
+        <mxCell value="_id: ObjectId (PK)" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="985" y="133" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="author: ObjectId → users" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="985" y="153" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="type: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="985" y="173" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="media: Object" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="985" y="193" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="viewers: [Object]" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="985" y="213" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="visibility: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="985" y="233" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="expiresAt: Date" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="985" y="253" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="status: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="985" y="273" width="200" height="20" as="geometry"/></mxCell>
+
+        <!-- ========== STORY HIGHLIGHTS ========== -->
+        <mxCell id="highlights" value="story_highlights" style="swimlane;startSize=30;fillColor=#f8cecc;strokeColor=#b85450;fontSize=14;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="980" y="600" width="210" height="150" as="geometry"/></mxCell>
+        <mxCell value="_id: ObjectId (PK)" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="985" y="633" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="user: ObjectId → users" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="985" y="653" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="title: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="985" y="673" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="stories: [ObjectId → stories]" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="985" y="693" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="coverImage: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="985" y="713" width="200" height="20" as="geometry"/></mxCell>
+
+        <!-- ========== ROOMS-CHAT ========== -->
+        <mxCell id="rooms" value="rooms-chat" style="swimlane;startSize=30;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=14;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="1370" y="100" width="210" height="250" as="geometry"/></mxCell>
+        <mxCell value="_id: ObjectId (PK)" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="1375" y="133" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="typeRoom: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1375" y="153" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="createdBy: ObjectId → users" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="1375" y="173" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="users: [Object]" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1375" y="193" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="  user_id: ObjectId → users" style="text;fontSize=10;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="1375" y="213" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="  role: String" style="text;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1375" y="233" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="lastMessage: Object" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1375" y="253" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="themeConfig: Object" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1375" y="273" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="groupSettings: Object" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1375" y="293" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="status: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1375" y="313" width="200" height="20" as="geometry"/></mxCell>
+
+        <!-- ========== CHATS ========== -->
+        <mxCell id="chats" value="chats" style="swimlane;startSize=30;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=14;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="1370" y="420" width="210" height="230" as="geometry"/></mxCell>
+        <mxCell value="_id: ObjectId (PK)" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="1375" y="453" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="room_chat_id: ObjectId → rooms" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="1375" y="473" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="user_id: ObjectId → users" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="1375" y="493" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="content: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1375" y="513" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="type: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1375" y="533" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="reply_to: ObjectId → chats" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="1375" y="553" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="reactions: [Object]" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1375" y="573" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="revoked: Boolean" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1375" y="593" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="pinned: Boolean" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1375" y="613" width="200" height="20" as="geometry"/></mxCell>
+
+        <!-- ========== CONTACT NICKNAME ========== -->
+        <mxCell id="contactnick" value="contact_nicknames" style="swimlane;startSize=30;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=14;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="1370" y="720" width="210" height="150" as="geometry"/></mxCell>
+        <mxCell value="_id: ObjectId (PK)" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="1375" y="753" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="owner: ObjectId → users" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="1375" y="773" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="target: ObjectId → users" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="1375" y="793" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="nickname: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1375" y="813" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="createdAt: Date" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1375" y="833" width="200" height="20" as="geometry"/></mxCell>
+
+        <!-- ========== NOTIFICATIONS ========== -->
+        <mxCell id="notifs" value="notifications" style="swimlane;startSize=30;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=14;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="980" y="830" width="210" height="190" as="geometry"/></mxCell>
+        <mxCell value="_id: ObjectId (PK)" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="985" y="863" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="receiver: ObjectId → users" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="985" y="883" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="sender: ObjectId → users" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="985" y="903" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="type: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="985" y="923" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="message: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="985" y="943" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="refId: ObjectId" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="985" y="963" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="isRead: Boolean" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="985" y="983" width="200" height="20" as="geometry"/></mxCell>
+
+        <!-- ========== REPORTS ========== -->
+        <mxCell id="reports" value="reports" style="swimlane;startSize=30;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=14;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="600" y="860" width="210" height="210" as="geometry"/></mxCell>
+        <mxCell value="_id: ObjectId (PK)" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="605" y="893" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="reporter_id: ObjectId → users" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="605" y="913" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="target_type: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="605" y="933" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="target_id: ObjectId" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="605" y="953" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="reasonCategory: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="605" y="973" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="status: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="605" y="993" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="aiAnalysis: Object" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="605" y="1013" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="resolvedBy: ObjectId → users" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="605" y="1033" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="evidenceMessages: [Object]" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="605" y="1053" width="200" height="20" as="geometry"/></mxCell>
+
+        <!-- ========== MODERATION LOGS ========== -->
+        <mxCell id="mlogs" value="moderation_logs" style="swimlane;startSize=30;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=14;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="200" y="860" width="210" height="230" as="geometry"/></mxCell>
+        <mxCell value="_id: ObjectId (PK)" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="205" y="893" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="postId: ObjectId → posts" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="205" y="913" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="userId: ObjectId → users" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="205" y="933" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="action: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="205" y="953" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="source: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="205" y="973" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="overallRisk: Number" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="205" y="993" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="categories: Object" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="205" y="1013" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="reasonCode: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="205" y="1033" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="stage: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="205" y="1053" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="pipelineVersion: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="205" y="1073" width="200" height="20" as="geometry"/></mxCell>
+
+        <!-- ========== BLACKLISTED HASHES ========== -->
+        <mxCell id="bhash" value="blacklisted_hashes" style="swimlane;startSize=30;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=14;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="1370" y="960" width="210" height="150" as="geometry"/></mxCell>
+        <mxCell value="_id: ObjectId (PK)" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="1375" y="993" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="hash: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1375" y="1013" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="reason: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1375" y="1033" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="category: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1375" y="1053" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="createdAt: Date" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1375" y="1073" width="200" height="20" as="geometry"/></mxCell>
+
+        <!-- ========== HASHTAG BLACKLISTS ========== -->
+        <mxCell id="hblack" value="hashtag_blacklists" style="swimlane;startSize=30;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=14;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="1600" y="860" width="210" height="150" as="geometry"/></mxCell>
+        <mxCell value="_id: ObjectId (PK)" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="1605" y="893" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="tag: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1605" y="913" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="createdBy: ObjectId → users" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="1605" y="933" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="createdAt: Date" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1605" y="953" width="200" height="20" as="geometry"/></mxCell>
+
+        <!-- ========== FORGET PASSWORD ========== -->
+        <mxCell id="forgotpw" value="forget_passwords" style="swimlane;startSize=30;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="1600" y="300" width="210" height="150" as="geometry"/></mxCell>
+        <mxCell value="_id: ObjectId (PK)" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="1605" y="333" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="email: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1605" y="353" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="otp: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1605" y="373" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="expireAt: Date" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1605" y="393" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="createdAt: Date" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1605" y="413" width="200" height="20" as="geometry"/></mxCell>
+
+        <!-- ========== ACTIVITY LOGS ========== -->
+        <mxCell id="actlogs" value="activity_logs" style="swimlane;startSize=30;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=14;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="1600" y="560" width="210" height="170" as="geometry"/></mxCell>
+        <mxCell value="_id: ObjectId (PK)" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="1605" y="593" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="adminId: ObjectId → users" style="text;fontSize=11;align=left;spacingLeft=8;fontStyle=2;" vertex="1" parent="1"><mxGeometry x="1605" y="613" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="action: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1605" y="633" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="targetType: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1605" y="653" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="targetId: ObjectId" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1605" y="673" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="detail: String" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1605" y="693" width="200" height="20" as="geometry"/></mxCell>
+        <mxCell value="createdAt: Date" style="text;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="1605" y="713" width="200" height="20" as="geometry"/></mxCell>
+
+        <!-- ========== RELATIONSHIPS ========== -->
+        <!-- users -> posts -->
+        <mxCell id="r1" value="1 tạo N" style="edgeStyle=orthogonalEdgeStyle;endArrow=open;endFill=0;fontSize=11;strokeColor=#82b366;fontColor=#82b366;strokeWidth=2;" edge="1" source="users" target="posts" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <!-- users -> stories -->
+        <mxCell id="r2" value="1 tạo N" style="edgeStyle=orthogonalEdgeStyle;endArrow=open;endFill=0;fontSize=11;strokeColor=#b85450;fontColor=#b85450;strokeWidth=2;" edge="1" source="users" target="stories" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <!-- users -> rooms-chat -->
+        <mxCell id="r3" value="N tham gia N" style="edgeStyle=orthogonalEdgeStyle;endArrow=open;endFill=0;fontSize=11;strokeColor=#d6b656;fontColor=#d6b656;strokeWidth=2;" edge="1" source="users" target="rooms" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <!-- users -> notifications -->
+        <mxCell id="r4" value="1 nhận N" style="edgeStyle=orthogonalEdgeStyle;endArrow=open;endFill=0;fontSize=11;strokeColor=#9673a6;fontColor=#9673a6;strokeWidth=2;" edge="1" source="users" target="notifs" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <!-- users -> reports -->
+        <mxCell id="r5" value="1 tạo N" style="edgeStyle=orthogonalEdgeStyle;endArrow=open;endFill=0;fontSize=11;strokeColor=#d79b00;fontColor=#d79b00;strokeWidth=2;" edge="1" source="users" target="reports" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <!-- posts -> comments -->
+        <mxCell id="r6" value="1 có N" style="edgeStyle=orthogonalEdgeStyle;endArrow=open;endFill=0;fontSize=11;strokeColor=#82b366;fontColor=#82b366;strokeWidth=2;" edge="1" source="posts" target="comments" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <!-- posts -> postlikes -->
+        <mxCell id="r7" value="1 có N" style="edgeStyle=orthogonalEdgeStyle;endArrow=open;endFill=0;fontSize=11;strokeColor=#82b366;fontColor=#82b366;strokeWidth=2;" edge="1" source="posts" target="postlikes" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <!-- posts -> postsave -->
+        <mxCell id="r8" value="1 có N" style="edgeStyle=orthogonalEdgeStyle;endArrow=open;endFill=0;fontSize=11;strokeColor=#82b366;fontColor=#82b366;strokeWidth=2;" edge="1" source="posts" target="postsave" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <!-- posts -> mlogs -->
+        <mxCell id="r9" value="1 có N" style="edgeStyle=orthogonalEdgeStyle;endArrow=open;endFill=0;fontSize=11;strokeColor=#d79b00;fontColor=#d79b00;strokeWidth=2;" edge="1" source="posts" target="mlogs" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <!-- comments -> commentlikes -->
+        <mxCell id="r10" value="1 có N" style="edgeStyle=orthogonalEdgeStyle;endArrow=open;endFill=0;fontSize=11;strokeColor=#82b366;fontColor=#82b366;strokeWidth=2;" edge="1" source="comments" target="commentlikes" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <!-- rooms -> chats -->
+        <mxCell id="r11" value="1 chứa N" style="edgeStyle=orthogonalEdgeStyle;endArrow=open;endFill=0;fontSize=11;strokeColor=#d6b656;fontColor=#d6b656;strokeWidth=2;" edge="1" source="rooms" target="chats" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <!-- users -> collections -->
+        <mxCell id="r12" value="1 có N" style="edgeStyle=orthogonalEdgeStyle;endArrow=open;endFill=0;fontSize=11;strokeColor=#82b366;fontColor=#82b366;strokeWidth=2;" edge="1" source="users" target="collections" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <!-- collections -> postsave -->
+        <mxCell id="r13" value="1 chứa N" style="edgeStyle=orthogonalEdgeStyle;endArrow=open;endFill=0;fontSize=11;strokeColor=#82b366;fontColor=#82b366;strokeWidth=2;" edge="1" source="collections" target="postsave" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <!-- stories -> highlights -->
+        <mxCell id="r14" value="N thuộc N" style="edgeStyle=orthogonalEdgeStyle;endArrow=open;endFill=0;fontSize=11;strokeColor=#b85450;fontColor=#b85450;strokeWidth=2;" edge="1" source="stories" target="highlights" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <!-- users -> forgotpw -->
+        <mxCell id="r15" value="1 có N" style="edgeStyle=orthogonalEdgeStyle;endArrow=open;endFill=0;fontSize=11;strokeColor=#6c8ebf;fontColor=#6c8ebf;strokeWidth=2;" edge="1" source="users" target="forgotpw" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <!-- users -> contactnick -->
+        <mxCell id="r16" value="1 tạo N" style="edgeStyle=orthogonalEdgeStyle;endArrow=open;endFill=0;fontSize=11;strokeColor=#d6b656;fontColor=#d6b656;strokeWidth=2;" edge="1" source="users" target="contactnick" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <!-- users -> actlogs -->
+        <mxCell id="r17" value="1 tạo N" style="edgeStyle=orthogonalEdgeStyle;endArrow=open;endFill=0;fontSize=11;strokeColor=#d79b00;fontColor=#d79b00;strokeWidth=2;" edge="1" source="users" target="actlogs" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <!-- users -> hblack -->
+        <mxCell id="r18" value="1 tạo N" style="edgeStyle=orthogonalEdgeStyle;endArrow=open;endFill=0;fontSize=11;strokeColor=#d79b00;fontColor=#d79b00;strokeWidth=2;" edge="1" source="users" target="hblack" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

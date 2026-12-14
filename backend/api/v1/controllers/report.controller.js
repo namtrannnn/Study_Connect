@@ -64,11 +64,17 @@ async function handleAutoReportModeration({ target_type, target_id, reasonCatego
           }
         } else if (target_type === "room") {
           const r = pendingReports[0];
-          const evidenceText = Array.isArray(r?.evidenceMessages)
-            ? r.evidenceMessages.map((m) => `${m.senderName || "User"}: ${m.content || ""}`).join(" | ")
-            : "";
+          const evidenceMsgs = Array.isArray(r?.evidenceMessages) ? r.evidenceMessages : [];
+          const evidenceText = evidenceMsgs
+            .map((m) => `${m.senderName || "User"}: ${m.content || ""}`)
+            .join(" | ");
           const room = await RoomChat.findById(target_id).select("title").lean();
           textToAnalyze = `${room?.title || ""} ${evidenceText}`.trim();
+          // Lấy ảnh từ các tin nhắn bằng chứng (tối đa 3 ảnh đầu tiên)
+          imageUrls = evidenceMsgs
+            .flatMap((m) => (Array.isArray(m.images) ? m.images : []))
+            .filter(Boolean)
+            .slice(0, 3);
         }
 
         console.log(`[Auto Report AI] 🤖 Kích hoạt Gemini AI quét ngầm cho ${target_type} ${target_id} (${reportCount} lượt báo cáo, ${imageUrls.length} ảnh)`);

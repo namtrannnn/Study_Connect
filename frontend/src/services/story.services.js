@@ -31,8 +31,13 @@ export const getStoryViewers = async (storyId, page = 1, limit = 10) => {
 };
 
 // [PATCH] /api/v1/story/delete/:storyId
-export const deleteStory = async (storyId) => {
-    const res = await httpRequest.patch(`/story/delete/${storyId}`);
+// force=true: xóa dù đang trong highlight
+export const deleteStory = async (storyId, { force = false } = {}) => {
+    const res = await httpRequest.patch(
+        `/story/delete/${storyId}`,
+        {},
+        { params: force ? { force: 'true' } : {} },
+    );
     return res.data;
 };
 
