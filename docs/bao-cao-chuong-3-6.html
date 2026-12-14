@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<style>
+  body { font-family: Times New Roman, serif; font-size: 13pt; margin: 40px; }
+  h1 { font-size: 16pt; }
+  h2 { font-size: 14pt; }
+  h3 { font-size: 13pt; }
+  table { border-collapse: collapse; width: 100%; margin-bottom: 20px; }
+  th, td { border: 1px solid black; padding: 6px 10px; font-size: 12pt; }
+  th { background-color: #d9e1f2; font-weight: bold; text-align: center; }
+  tr:nth-child(even) { background-color: #f2f2f2; }
+</style>
+</head>
+<body>
+
+<h1>3.6. Thiết kế cơ sở dữ liệu</h1>
+<p>Hệ thống Nexus sử dụng <strong>MongoDB</strong> — cơ sở dữ liệu NoSQL lưu trữ dữ liệu dạng document JSON linh hoạt. Thay vì sơ đồ ERD truyền thống, các collection được liên kết với nhau thông qua tham chiếu <strong>ObjectId (ref)</strong>.</p>
+
+<h2>3.6.1. Sơ đồ quan hệ giữa các Collection</h2>
+<p>Hệ thống gồm 19 collection đang hoạt động, chia thành 5 nhóm chức năng:</p>
+<ul>
+  <li><strong>Người dùng &amp; xác thực:</strong> users, forget-password</li>
+  <li><strong>Nội dung:</strong> posts, comments, postLike, comment_likes, postsave, collections</li>
+  <li><strong>Story:</strong> stories, storyHighlights</li>
+  <li><strong>Nhắn tin:</strong> rooms-chat, chats, contact-nicknames</li>
+  <li><strong>Kiểm duyệt &amp; quản trị:</strong> notifications, reports, moderation_logs, blacklisted_hashes, hashtag_blacklists, activity_logs</li>
+</ul>
+
+<h2>3.6.2. Mô tả chi tiết các Collection</h2>
+
+<h3>1. users</h3>
+<table>
+  <tr><th>Trường</th><th>Kiểu</th><th>Mô tả</th></tr>
+  <tr><td>_id</td><td>ObjectId</td><td>Khóa chính</td></tr>
+  <tr><td>fullName</td><td>String</td><td>Họ và tên</td></tr>
+  <tr><td>email</td><td>String</td><td>Email đăng nhập, duy nhất</td></tr>
+  <tr><td>username</td><td>String</td><td>Tên người dùng, duy nhất</td></tr>
+  <tr><td>password</td><td>String</td><td>Mật khẩu đã mã hóa MD5</td></tr>
+  <tr><td>avatar</td><td>String</td><td>Đường dẫn ảnh đại diện</td></tr>
+  <tr><td>bio</td><td>String</td><td>Giới thiệu bản thân (tối đa 150 ký tự)</td></tr>
+  <tr><td>role</td><td>String</td><td>Vai trò: user / admin</td></tr>
+  <tr><td>status</td><td>String</td><td>Trạng thái: active / inactive / blocked</td></tr>
+  <tr><td>isPrivate</td><td>Boolean</td><td>Tài khoản riêng tư</td></tr>
+  <tr><td>isVerified</td><td>Boolean</td><td>Tài khoản đã xác minh</td></tr>
+  <tr><td>followers</td><td>[ObjectId]</td><td>Danh sách người theo dõi</td></tr>
+  <tr><td>following</td><td>[ObjectId]</td><td>Danh sách đang theo dõi</td></tr>
+  <tr><td>pendingFollowRequests</td><td>[ObjectId]</td><td>Yêu cầu follow chờ duyệt</td></tr>
+  <tr><td>followersCount</td><td>Number</td><td>Số người theo dõi</td></tr>
+  <tr><td>followingCount</td><td>Number</td><td>Số đang theo dõi</td></tr>
+  <tr><td>postsCount</td><td>Number</td><td>Số bài viết</td></tr>
+  <tr><td>chatBadgeCount</td><td>Number</td><td>Số tin nhắn chưa đọc</td></tr>
+  <tr><td>pinnedPosts</td><td>[Object]</td><td>Danh sách bài viết đã ghim</td></tr>
+  <tr><td>lastAudienceSetting</td><td>String</td><td>Cài đặt hiển thị gần nhất</td></tr>
+  <tr><td>tokenVersion</td><td>Number</td><td>Phiên bản token (dùng để vô hiệu hóa token cũ)</td></tr>
+</table>
+
+<h3>2. posts</h3>
+<table>
+  <tr><th>Trường</th><th>Kiểu</th><th>Mô tả</th></tr>
+  <tr><td>_id</td><td>ObjectId</td><td>Khóa chính</td></tr>
+  <tr><td>author</td><td>ObjectId → users</td><td>Tác giả bài viết</td></tr>
+  <tr><td>postType</td><td>String</td><td>Loại bài: normal / quiz</td></tr>
+  <tr><td>caption</td><td>String</td><td>Nội dung bài viết (tối đa 2200 ký tự)</td></tr>
+  <tr><td>media</td><td>[Object]</td><td>Danh sách ảnh/video (url, type, thumbnail)</td></tr>
+  <tr><td>hashtags</td><td>[String]</td><td>Danh sách hashtag</td></tr>
+  <tr><td>mentions</td><td>[ObjectId]</td><td>Người dùng được tag</td></tr>
+  <tr><td>location</td><td>String</td><td>Địa điểm</td></tr>
+  <tr><td>quiz</td><td>Object</td><td>Dữ liệu quiz (options, correctOption, answers)</td></tr>
+  <tr><td>visibility</td><td>String</td><td>Chế độ hiển thị: public / followers / friends / private / custom</td></tr>
+  <tr><td>allowedUsers</td><td>[ObjectId]</td><td>Danh sách được xem (khi visibility = custom)</td></tr>
+  <tr><td>status</td><td>String</td><td>Trạng thái: processing / active / pending_admin / hidden / deleted</td></tr>
+  <tr><td>moderationStatus</td><td>String</td><td>Kết quả kiểm duyệt: pending / approved / review / rejected</td></tr>
+  <tr><td>moderationSource</td><td>String</td><td>Nguồn kiểm duyệt: rule / nsfwjs / gemini / human / system</td></tr>
+  <tr><td>requestId</td><td>String</td><td>Mã định danh lần kiểm duyệt</td></tr>
+  <tr><td>contentVersion</td><td>Number</td><td>Phiên bản nội dung (tăng mỗi lần chỉnh sửa)</td></tr>
+  <tr><td>likesCount</td><td>Number</td><td>Số lượt thích</td></tr>
+  <tr><td>commentsCount</td><td>Number</td><td>Số bình luận</td></tr>
+  <tr><td>savesCount</td><td>Number</td><td>Số lượt lưu</td></tr>
+  <tr><td>allowComments</td><td>Boolean</td><td>Cho phép bình luận</td></tr>
+  <tr><td>filterToxicComments</td><td>Boolean</td><td>Bật lọc bình luận độc hại</td></tr>
+  <tr><td>isAppealed</td><td>Boolean</td><td>Đã khiếu nại</td></tr>
+  <tr><td>appealStatus</td><td>String</td><td>Trạng thái khiếu nại: none / pending / approved / rejected</td></tr>
+  <tr><td>isEdited</td><td>Boolean</td><td>Đã chỉnh sửa</td></tr>
+</table>
+
+<h3>3. comments</h3>
+<table>
+  <tr><th>Trường</th><th>Kiểu</th><th>Mô tả</th></tr>
+  <tr><td>_id</td><td>ObjectId</td><td>Khóa chính</td></tr>
+  <tr><td>post</td><td>ObjectId → posts</td><td>Bài viết chứa bình luận</td></tr>
+  <tr><td>user</td><td>ObjectId → users</td><td>Người bình luận</td></tr>
+  <tr><td>content</td><td>String</td><td>Nội dung bình luận (tối đa 1000 ký tự)</td></tr>
+  <tr><td>parentComment</td><td>ObjectId → comments</td><td>Bình luận cha (reply)</td></tr>
+  <tr><td>replyToComment</td><td>ObjectId → comments</td><td>Bình luận được reply trực tiếp</td></tr>
+  <tr><td>replyToUser</td><td>ObjectId → users</td><td>Người được reply</td></tr>
+  <tr><td>mentions</td><td>[ObjectId]</td><td>Người dùng được tag</td></tr>
+  <tr><td>status</td><td>String</td><td>Trạng thái: active / hidden / pending_delete / deleted</td></tr>
+  <tr><td>moderation.isToxic</td><td>Boolean</td><td>Có độc hại không</td></tr>
+  <tr><td>moderation.toxicScore</td><td>Number</td><td>Điểm độc hại (0-100)</td></tr>
+  <tr><td>moderation.label</td><td>String</td><td>Nhãn: CLEAN / OFFENSIVE / HATE</td></tr>
+  <tr><td>moderation.engine</td><td>String</td><td>Công cụ: regex / visobert</td></tr>
+  <tr><td>likesCount</td><td>Number</td><td>Số lượt thích</td></tr>
+  <tr><td>repliesCount</td><td>Number</td><td>Số lượt reply</td></tr>
+  <tr><td>isPinned</td><td>Boolean</td><td>Ghim bình luận</td></tr>
+  <tr><td>isEdited</td><td>Boolean</td><td>Đã chỉnh sửa</td></tr>
+  <tr><td>editHistory</td><td>[Object]</td><td>Lịch sử chỉnh sửa</td></tr>
+  <tr><td>canUndoUntil</td><td>Date</td><td>Thời hạn hoàn tác xóa</td></tr>
+</table>
+
+<h3>4. postLike</h3>
+<table>
+  <tr><th>Trường</th><th>Kiểu</th><th>Mô tả</th></tr>
+  <tr><td>_id</td><td>ObjectId</td><td>Khóa chính</td></tr>
+  <tr><td>post</td><td>ObjectId → posts</td><td>Bài viết được thích</td></tr>
+  <tr><td>user</td><td>ObjectId → users</td><td>Người thích</td></tr>
+  <tr><td>createdAt</td><td>Date</td><td>Thời điểm thích</td></tr>
+</table>
+
+<h3>5. comment_likes</h3>
+<table>
+  <tr><th>Trường</th><th>Kiểu</th><th>Mô tả</th></tr>
+  <tr><td>_id</td><td>ObjectId</td><td>Khóa chính</td></tr>
+  <tr><td>comment</td><td>ObjectId → comments</td><td>Bình luận được thích</td></tr>
+  <tr><td>user</td><td>ObjectId → users</td><td>Người thích</td></tr>
+  <tr><td>createdAt</td><td>Date</td><td>Thời điểm thích</td></tr>
+</table>
+
+<h3>6. postsave</h3>
+<table>
+  <tr><th>Trường</th><th>Kiểu</th><th>Mô tả</th></tr>
+  <tr><td>_id</td><td>ObjectId</td><td>Khóa chính</td></tr>
+  <tr><td>post</td><td>ObjectId → posts</td><td>Bài viết được lưu</td></tr>
+  <tr><td>user</td><td>ObjectId → users</td><td>Người lưu</td></tr>
+  <tr><td>collection</td><td>ObjectId → collections</td><td>Bộ sưu tập chứa bài (có thể null)</td></tr>
+  <tr><td>createdAt</td><td>Date</td><td>Thời điểm lưu</td></tr>
+</table>
+
+<h3>7. collections</h3>
+<table>
+  <tr><th>Trường</th><th>Kiểu</th><th>Mô tả</th></tr>
+  <tr><td>_id</td><td>ObjectId</td><td>Khóa chính</td></tr>
+  <tr><td>name</td><td>String</td><td>Tên bộ sưu tập</td></tr>
+  <tr><td>user</td><td>ObjectId → users</td><td>Chủ sở hữu</td></tr>
+  <tr><td>isPrivate</td><td>Boolean</td><td>Chỉ bản thân xem</td></tr>
+  <tr><td>createdAt</td><td>Date</td><td>Thời điểm tạo</td></tr>
+</table>
+
+<h3>8. stories</h3>
+<table>
+  <tr><th>Trường</th><th>Kiểu</th><th>Mô tả</th></tr>
+  <tr><td>_id</td><td>ObjectId</td><td>Khóa chính</td></tr>
+  <tr><td>author</td><td>ObjectId → users</td><td>Tác giả story</td></tr>
+  <tr><td>type</td><td>String</td><td>Loại: image / video / post</td></tr>
+  <tr><td>media</td><td>Object</td><td>Thông tin ảnh/video (url, type, thumbnail)</td></tr>
+  <tr><td>post</td><td>ObjectId → posts</td><td>Bài viết chia sẻ (khi type = post)</td></tr>
+  <tr><td>caption</td><td>String</td><td>Chú thích (tối đa 500 ký tự)</td></tr>
+  <tr><td>textOverlays</td><td>[Object]</td><td>Các text overlay (text, font, color, position)</td></tr>
+  <tr><td>music</td><td>Object</td><td>Nhạc nền (url, title, artist, source)</td></tr>
+  <tr><td>visibility</td><td>String</td><td>Chế độ xem: public / followers / friends / private / custom</td></tr>
+  <tr><td>viewers</td><td>[Object]</td><td>Danh sách người đã xem (user, viewedAt)</td></tr>
+  <tr><td>viewersCount</td><td>Number</td><td>Số lượt xem</td></tr>
+  <tr><td>allowReply</td><td>Boolean</td><td>Cho phép reply</td></tr>
+  <tr><td>status</td><td>String</td><td>Trạng thái: active / expired / deleted</td></tr>
+  <tr><td>expiresAt</td><td>Date</td><td>Thời điểm hết hạn (24 giờ sau khi đăng)</td></tr>
+</table>
+
+<h3>9. storyHighlights</h3>
+<table>
+  <tr><th>Trường</th><th>Kiểu</th><th>Mô tả</th></tr>
+  <tr><td>_id</td><td>ObjectId</td><td>Khóa chính</td></tr>
+  <tr><td>author</td><td>ObjectId → users</td><td>Chủ sở hữu highlight</td></tr>
+  <tr><td>title</td><td>String</td><td>Tiêu đề tin nổi bật (tối đa 50 ký tự)</td></tr>
+  <tr><td>coverImage</td><td>String</td><td>Ảnh bìa</td></tr>
+  <tr><td>stories</td><td>[ObjectId]</td><td>Danh sách story thuộc highlight</td></tr>
+  <tr><td>createdAt</td><td>Date</td><td>Thời điểm tạo</td></tr>
+</table>
+
+<h3>10. rooms-chat</h3>
+<table>
+  <tr><th>Trường</th><th>Kiểu</th><th>Mô tả</th></tr>
+  <tr><td>_id</td><td>ObjectId</td><td>Khóa chính</td></tr>
+  <tr><td>typeRoom</td><td>String</td><td>Loại phòng: friend / group</td></tr>
+  <tr><td>title</td><td>String</td><td>Tên nhóm chat</td></tr>
+  <tr><td>avatar</td><td>String</td><td>Ảnh đại diện nhóm</td></tr>
+  <tr><td>createdBy</td><td>ObjectId → users</td><td>Người tạo phòng</td></tr>
+  <tr><td>friendKey</td><td>String</td><td>Khóa chống tạo trùng phòng 1-1</td></tr>
+  <tr><td>users</td><td>[Object]</td><td>Danh sách thành viên</td></tr>
+  <tr><td>users.user_id</td><td>ObjectId → users</td><td>ID thành viên</td></tr>
+  <tr><td>users.role</td><td>String</td><td>Vai trò: member / admin / superAdmin</td></tr>
+  <tr><td>users.unreadCount</td><td>Number</td><td>Số tin chưa đọc</td></tr>
+  <tr><td>users.muted</td><td>Boolean</td><td>Tắt thông báo</td></tr>
+  <tr><td>users.pinned</td><td>Boolean</td><td>Ghim phòng chat</td></tr>
+  <tr><td>lastMessage</td><td>Object</td><td>Tin nhắn mới nhất</td></tr>
+  <tr><td>themeConfig</td><td>Object</td><td>Cấu hình giao diện phòng chat</td></tr>
+  <tr><td>groupSettings</td><td>Object</td><td>Cài đặt quyền nhóm</td></tr>
+  <tr><td>status</td><td>String</td><td>Trạng thái: active / blocked / archived</td></tr>
+</table>
+
+<h3>11. chats</h3>
+<table>
+  <tr><th>Trường</th><th>Kiểu</th><th>Mô tả</th></tr>
+  <tr><td>_id</td><td>ObjectId</td><td>Khóa chính</td></tr>
+  <tr><td>room_chat_id</td><td>ObjectId → rooms-chat</td><td>Phòng chat</td></tr>
+  <tr><td>user_id</td><td>ObjectId → users</td><td>Người gửi</td></tr>
+  <tr><td>content</td><td>String</td><td>Nội dung tin nhắn (tối đa 5000 ký tự)</td></tr>
+  <tr><td>type</td><td>String</td><td>Loại: text / image / mixed / system</td></tr>
+  <tr><td>images</td><td>[Object]</td><td>Danh sách ảnh/video đính kèm</td></tr>
+  <tr><td>reply_to</td><td>ObjectId → chats</td><td>Tin nhắn được reply</td></tr>
+  <tr><td>reactions</td><td>[Object]</td><td>Danh sách cảm xúc (user_id, emoji)</td></tr>
+  <tr><td>edited</td><td>Boolean</td><td>Đã chỉnh sửa</td></tr>
+  <tr><td>editHistory</td><td>[Object]</td><td>Lịch sử chỉnh sửa</td></tr>
+  <tr><td>revoked</td><td>Boolean</td><td>Đã thu hồi với tất cả</td></tr>
+  <tr><td>deletedFor</td><td>[ObjectId]</td><td>Danh sách user đã xóa phía mình</td></tr>
+  <tr><td>pinned</td><td>Boolean</td><td>Đã ghim</td></tr>
+  <tr><td>systemAction</td><td>String</td><td>Hành động hệ thống (tạo nhóm, đổi tên...)</td></tr>
+  <tr><td>metadata</td><td>Object</td><td>Dữ liệu phụ cho system message</td></tr>
+</table>
+
+<h3>12. contact-nicknames</h3>
+<table>
+  <tr><th>Trường</th><th>Kiểu</th><th>Mô tả</th></tr>
+  <tr><td>_id</td><td>ObjectId</td><td>Khóa chính</td></tr>
+  <tr><td>owner_id</td><td>ObjectId → users</td><td>Người đặt biệt danh</td></tr>
+  <tr><td>target_id</td><td>ObjectId → users</td><td>Người được đặt biệt danh</td></tr>
+  <tr><td>nickname</td><td>String</td><td>Biệt danh (tối đa 50 ký tự)</td></tr>
+  <tr><td>createdAt</td><td>Date</td><td>Thời điểm tạo</td></tr>
+</table>
+
+<h3>13. notifications</h3>
+<table>
+  <tr><th>Trường</th><th>Kiểu</th><th>Mô tả</th></tr>
+  <tr><td>_id</td><td>ObjectId</td><td>Khóa chính</td></tr>
+  <tr><td>receiver</td><td>ObjectId → users</td><td>Người nhận thông báo</td></tr>
+  <tr><td>sender</td><td>ObjectId → users</td><td>Người gửi thông báo</td></tr>
+  <tr><td>type</td><td>String</td><td>Loại: follow / post_like / post_comment / comment_reply / mention / story_reply / moderation_approved / moderation_rejected / appeal_approved / appeal_rejected / toxic_raid_warning</td></tr>
+  <tr><td>title</td><td>String</td><td>Tiêu đề thông báo</td></tr>
+  <tr><td>message</td><td>String</td><td>Nội dung thông báo</td></tr>
+  <tr><td>refId</td><td>ObjectId</td><td>ID đối tượng liên quan</td></tr>
+  <tr><td>refType</td><td>String</td><td>Loại đối tượng: user / post / comment / story</td></tr>
+  <tr><td>isRead</td><td>Boolean</td><td>Đã đọc chưa</td></tr>
+  <tr><td>deleted</td><td>Boolean</td><td>Đã xóa</td></tr>
+</table>
+
+<h3>14. reports</h3>
+<table>
+  <tr><th>Trường</th><th>Kiểu</th><th>Mô tả</th></tr>
+  <tr><td>_id</td><td>ObjectId</td><td>Khóa chính</td></tr>
+  <tr><td>reporter_id</td><td>ObjectId → users</td><td>Người báo cáo</td></tr>
+  <tr><td>target_type</td><td>String</td><td>Loại mục tiêu: post / comment / user / room</td></tr>
+  <tr><td>target_id</td><td>ObjectId</td><td>ID mục tiêu bị báo cáo</td></tr>
+  <tr><td>reasonCategory</td><td>String</td><td>Danh mục: spam / violence / harassment / hate_speech / misinformation / sexual_content / other</td></tr>
+  <tr><td>reason</td><td>String</td><td>Mô tả chi tiết lý do</td></tr>
+  <tr><td>evidenceMessages</td><td>[Object]</td><td>Bằng chứng tin nhắn đính kèm</td></tr>
+  <tr><td>status</td><td>String</td><td>Trạng thái: pending / resolved / dismissed</td></tr>
+  <tr><td>aiAnalysis</td><td>Object</td><td>Kết quả phân tích AI (toxicScore, category, suggestedAction)</td></tr>
+  <tr><td>resolvedBy</td><td>ObjectId → users</td><td>Admin xử lý</td></tr>
+  <tr><td>resolvedAction</td><td>String</td><td>Hành động đã thực hiện</td></tr>
+</table>
+
+<h3>15. moderation_logs</h3>
+<table>
+  <tr><th>Trường</th><th>Kiểu</th><th>Mô tả</th></tr>
+  <tr><td>_id</td><td>ObjectId</td><td>Khóa chính</td></tr>
+  <tr><td>requestId</td><td>String</td><td>Mã định danh lần kiểm duyệt</td></tr>
+  <tr><td>moderationRunId</td><td>String</td><td>Mã định danh worker run</td></tr>
+  <tr><td>postId</td><td>ObjectId → posts</td><td>Bài viết được kiểm duyệt</td></tr>
+  <tr><td>userId</td><td>ObjectId → users</td><td>Tác giả bài viết</td></tr>
+  <tr><td>action</td><td>String</td><td>Hành động: allow / hold / hide / approve / reject</td></tr>
+  <tr><td>source</td><td>String</td><td>Nguồn: rule / nsfwjs / gemini / human / system</td></tr>
+  <tr><td>overallRisk</td><td>Number</td><td>Điểm rủi ro tổng thể (0.0 - 1.0)</td></tr>
+  <tr><td>categories</td><td>Object</td><td>Điểm từng danh mục (sexual, violence, harassment, hate, scam, spam)</td></tr>
+  <tr><td>severity</td><td>String</td><td>Mức độ: low / medium / high</td></tr>
+  <tr><td>reasonCode</td><td>String</td><td>Mã lý do vi phạm</td></tr>
+  <tr><td>evidence</td><td>[String]</td><td>Bằng chứng vi phạm</td></tr>
+  <tr><td>stage</td><td>String</td><td>Tầng xử lý: T1 / T2 / T3 / T4</td></tr>
+  <tr><td>pipelineVersion</td><td>String</td><td>Phiên bản pipeline kiểm duyệt</td></tr>
+  <tr><td>processingTimeMs</td><td>Number</td><td>Thời gian xử lý (ms)</td></tr>
+  <tr><td>previousStatus</td><td>String</td><td>Trạng thái trước khi kiểm duyệt</td></tr>
+  <tr><td>newStatus</td><td>String</td><td>Trạng thái sau khi kiểm duyệt</td></tr>
+  <tr><td>adminId</td><td>ObjectId → users</td><td>Admin thực hiện (Tầng 4)</td></tr>
+</table>
+
+<h3>16. blacklisted_hashes</h3>
+<table>
+  <tr><th>Trường</th><th>Kiểu</th><th>Mô tả</th></tr>
+  <tr><td>_id</td><td>ObjectId</td><td>Khóa chính</td></tr>
+  <tr><td>hash</td><td>String</td><td>Fingerprint pHash của ảnh vi phạm, duy nhất</td></tr>
+  <tr><td>reason</td><td>String</td><td>Lý do bị chặn</td></tr>
+  <tr><td>category</td><td>String</td><td>Danh mục vi phạm</td></tr>
+  <tr><td>createdAt</td><td>Date</td><td>Thời điểm thêm vào danh sách</td></tr>
+</table>
+
+<h3>17. hashtag_blacklists</h3>
+<table>
+  <tr><th>Trường</th><th>Kiểu</th><th>Mô tả</th></tr>
+  <tr><td>_id</td><td>ObjectId</td><td>Khóa chính</td></tr>
+  <tr><td>tag</td><td>String</td><td>Hashtag bị chặn, duy nhất</td></tr>
+  <tr><td>createdBy</td><td>ObjectId → users</td><td>Admin thêm vào danh sách</td></tr>
+  <tr><td>createdAt</td><td>Date</td><td>Thời điểm thêm vào danh sách</td></tr>
+</table>
+
+<h3>18. forget-password</h3>
+<table>
+  <tr><th>Trường</th><th>Kiểu</th><th>Mô tả</th></tr>
+  <tr><td>_id</td><td>ObjectId</td><td>Khóa chính</td></tr>
+  <tr><td>email</td><td>String</td><td>Email yêu cầu lấy lại mật khẩu</td></tr>
+  <tr><td>otp</td><td>String</td><td>Mã OTP 6 chữ số</td></tr>
+  <tr><td>expireAt</td><td>Date</td><td>Thời điểm hết hạn (tự động xóa sau 3 phút)</td></tr>
+  <tr><td>createdAt</td><td>Date</td><td>Thời điểm tạo</td></tr>
+</table>
+
+<h3>19. activity_logs</h3>
+<table>
+  <tr><th>Trường</th><th>Kiểu</th><th>Mô tả</th></tr>
+  <tr><td>_id</td><td>ObjectId</td><td>Khóa chính</td></tr>
+  <tr><td>admin_id</td><td>ObjectId → users</td><td>Admin thực hiện hành động</td></tr>
+  <tr><td>action</td><td>String</td><td>Hành động: ban_user / delete_post / hide_post / blacklist_hashtag / resolve_report</td></tr>
+  <tr><td>target_type</td><td>String</td><td>Loại mục tiêu: user / post / comment / hashtag / report</td></tr>
+  <tr><td>target_id</td><td>String</td><td>ID mục tiêu</td></tr>
+  <tr><td>details</td><td>String</td><td>Chi tiết hành động</td></tr>
+  <tr><td>createdAt</td><td>Date</td><td>Thời điểm thực hiện</td></tr>
+</table>
+
+</body>
+</html>

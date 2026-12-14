@@ -109,7 +109,12 @@ module.exports = (socket) => {
         return socket.emit("SERVER_CHAT_ERROR", { message: "Bạn không thuộc phòng chat này" });
       }
 
-      // Kiểm tra quyền gửi tin nhắn nếu nhóm có cài đặt onlyAdminCanSendMessage
+      // Kiểm tra nhóm có bị khóa không
+      if (room.status === "blocked") {
+        return socket.emit("SERVER_CHAT_ERROR", {
+          message: "Nhóm này đã bị khóa do vi phạm tiêu chuẩn cộng đồng",
+        });
+      }
       if (room.typeRoom === "group" && room.groupSettings?.onlyAdminCanSendMessage) {
         const myMember = room.users.find(
           (u) => u.user_id.toString() === myUserId && u.isActive !== false,

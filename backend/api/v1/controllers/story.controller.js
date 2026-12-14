@@ -575,6 +575,7 @@ exports.deleteStory = async (req, res) => {
   try {
     const userId = req.user._id;
     const { storyId } = req.params;
+    const { force = false } = req.query; // ?force=true để xóa dù đang trong highlight
 
     if (!mongoose.Types.ObjectId.isValid(storyId)) {
       return res.status(400).json({
@@ -596,12 +597,42 @@ exports.deleteStory = async (req, res) => {
       });
     }
 
+    // Kiểm tra story có đang được dùng trong highlight không
+    if (!force) {
+      const highlightCount = await StoryHighlight.countDocuments({
+        author: userId,
+        stories: storyId,
+      });
+
+      if (highlightCount > 0) {
+        return res.status(200).json({
+          code: 200,
+          message: `Story này đang được lưu trong ${highlightCount} tin nổi bật. Xóa sẽ làm mất story đó khỏi highlight. Xác nhận xóa?`,
+          inHighlights: true,
+          highlightCount,
+        });
+      }
+    }
+
     story.status = "deleted";
     await story.save();
+
+    // Xóa story này khỏi tất cả highlight chứa nó
+    await StoryHighlight.updateMany(
+      { stories: storyId },
+      { $pull: { stories: new mongoose.Types.ObjectId(storyId) } }
+    );
+
+    // Xóa luôn các highlight bị rỗng sau khi pull
+    await StoryHighlight.deleteMany({
+      author: userId,
+      stories: { $size: 0 },
+    });
 
     return res.status(200).json({
       code: 200,
       message: "Xóa story thành công",
+      inHighlights: false,
     });
   } catch (error) {
     console.error("deleteStory error:", error);
@@ -954,10 +985,14 @@ exports.getUserHighlights = async (req, res) => {
       })
       .lean();
 
-    // Filter out deleted stories within each highlight
+    // Filter out hard-deleted stories within each highlight
+    // Stories with status "expired" (past 24h) are intentionally kept — they were saved to the highlight
     const cleaned = highlights.map((h) => ({
       ...h,
       stories: (h.stories || []).filter((s) => s && s.status !== "deleted"),
+      hasExpiredStories: (h.stories || []).some(
+        (s) => s && s.status !== "deleted" && s.expiresAt && new Date(s.expiresAt) < new Date()
+      ),
     }));
 
     return res.status(200).json({

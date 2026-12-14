@@ -1,0 +1,182 @@
+<mxfile host="app.diagrams.net">
+
+  <!-- ========== SD01: ĐĂNG NHẬP ========== -->
+  <diagram name="SD01 - Đăng nhập" id="sd01">
+    <mxGraphModel grid="0" pageWidth="1000" pageHeight="800">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <!-- Lifelines -->
+        <mxCell id="c1" value="Client" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="60" y="30" width="100" height="40" as="geometry"/></mxCell>
+        <mxCell id="c1l" value="" style="endArrow=none;dashed=1;strokeColor=#6c8ebf;" edge="1" source="c1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="110" y="800"/></Array></mxGeometry></mxCell>
+        <mxCell id="s1" value="Server (Express)" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="280" y="30" width="150" height="40" as="geometry"/></mxCell>
+        <mxCell id="s1l" value="" style="endArrow=none;dashed=1;strokeColor=#82b366;" edge="1" source="s1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="355" y="800"/></Array></mxGeometry></mxCell>
+        <mxCell id="db1" value="MongoDB" style="rounded=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="510" y="30" width="120" height="40" as="geometry"/></mxCell>
+        <mxCell id="db1l" value="" style="endArrow=none;dashed=1;strokeColor=#d6b656;" edge="1" source="db1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="570" y="800"/></Array></mxGeometry></mxCell>
+        <mxCell id="rd1" value="Redis" style="rounded=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="710" y="30" width="120" height="40" as="geometry"/></mxCell>
+        <mxCell id="rd1l" value="" style="endArrow=none;dashed=1;strokeColor=#b85450;" edge="1" source="rd1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="770" y="800"/></Array></mxGeometry></mxCell>
+        <!-- Messages -->
+        <mxCell id="m1" value="POST /api/v1/user/login (email, password)" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="110" y="120"/><mxPoint x="355" y="120"/></Array></mxGeometry></mxCell>
+        <mxCell id="m2" value="findOne({email})" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="355" y="160"/><mxPoint x="570" y="160"/></Array></mxGeometry></mxCell>
+        <mxCell id="m3" value="user document" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="570" y="195"/><mxPoint x="355" y="195"/></Array></mxGeometry></mxCell>
+        <mxCell id="m4" value="Kiểm tra mật khẩu (md5)" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=none;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="355" y="230"/><mxPoint x="430" y="230"/></Array></mxGeometry></mxCell>
+        <mxCell id="m5" value="generateAccessToken(user)" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=none;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="355" y="265"/><mxPoint x="430" y="265"/></Array></mxGeometry></mxCell>
+        <mxCell id="m6" value="sAdd(online_users, userId)" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="355" y="300"/><mxPoint x="770" y="300"/></Array></mxGeometry></mxCell>
+        <mxCell id="m7" value="{ code: 200, token, user }" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="355" y="340"/><mxPoint x="110" y="340"/></Array></mxGeometry></mxCell>
+        <mxCell id="m8" value="Lưu token, chuyển Dashboard" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=none;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="110" y="375"/><mxPoint x="210" y="375"/></Array></mxGeometry></mxCell>
+        <!-- Error path -->
+        <mxCell id="note1" value="[Lỗi] Sai mật khẩu → { code: 400, message }" style="text;fontSize=11;fontStyle=2;fillColor=#f8cecc;strokeColor=#b85450;rounded=1;" vertex="1" parent="1"><mxGeometry x="60" y="420" width="340" height="35" as="geometry"/></mxCell>
+        <mxCell id="note2" value="[Lỗi] Tài khoản bị khóa → { code: 403, message }" style="text;fontSize=11;fontStyle=2;fillColor=#f8cecc;strokeColor=#b85450;rounded=1;" vertex="1" parent="1"><mxGeometry x="60" y="465" width="340" height="35" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <!-- ========== SD02: ĐĂNG BÀI VIẾT ========== -->
+  <diagram name="SD02 - Đăng bài viết" id="sd02">
+    <mxGraphModel grid="0" pageWidth="1200" pageHeight="1000">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <!-- Lifelines -->
+        <mxCell id="c1" value="Client" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="30" y="30" width="100" height="40" as="geometry"/></mxCell>
+        <mxCell id="c1l" value="" style="endArrow=none;dashed=1;strokeColor=#6c8ebf;" edge="1" source="c1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="80" y="1000"/></Array></mxGeometry></mxCell>
+        <mxCell id="s1" value="Server" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="190" y="30" width="100" height="40" as="geometry"/></mxCell>
+        <mxCell id="s1l" value="" style="endArrow=none;dashed=1;strokeColor=#82b366;" edge="1" source="s1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="240" y="1000"/></Array></mxGeometry></mxCell>
+        <mxCell id="cl1" value="Cloudinary" style="rounded=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="350" y="30" width="110" height="40" as="geometry"/></mxCell>
+        <mxCell id="cl1l" value="" style="endArrow=none;dashed=1;strokeColor=#d6b656;" edge="1" source="cl1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="405" y="1000"/></Array></mxGeometry></mxCell>
+        <mxCell id="db1" value="MongoDB" style="rounded=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="520" y="30" width="110" height="40" as="geometry"/></mxCell>
+        <mxCell id="db1l" value="" style="endArrow=none;dashed=1;strokeColor=#d6b656;" edge="1" source="db1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="575" y="1000"/></Array></mxGeometry></mxCell>
+        <mxCell id="ai1" value="AI Worker" style="rounded=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="690" y="30" width="110" height="40" as="geometry"/></mxCell>
+        <mxCell id="ai1l" value="" style="endArrow=none;dashed=1;strokeColor=#d79b00;" edge="1" source="ai1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="745" y="1000"/></Array></mxGeometry></mxCell>
+        <mxCell id="gm1" value="Gemini API" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="860" y="30" width="110" height="40" as="geometry"/></mxCell>
+        <mxCell id="gm1l" value="" style="endArrow=none;dashed=1;strokeColor=#9673a6;" edge="1" source="gm1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="915" y="1000"/></Array></mxGeometry></mxCell>
+        <mxCell id="sk1" value="Socket.io" style="rounded=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="1030" y="30" width="110" height="40" as="geometry"/></mxCell>
+        <mxCell id="sk1l" value="" style="endArrow=none;dashed=1;strokeColor=#b85450;" edge="1" source="sk1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1085" y="1000"/></Array></mxGeometry></mxCell>
+        <!-- Messages -->
+        <mxCell id="m1" value="POST /api/v1/post/create (caption, files)" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="80" y="110"/><mxPoint x="240" y="110"/></Array></mxGeometry></mxCell>
+        <mxCell id="m2" value="Tầng 1: Fast Rule check" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=none;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="240" y="150"/><mxPoint x="340" y="150"/></Array></mxGeometry></mxCell>
+        <mxCell id="m3" value="Tầng 2: NSFW + OCR check" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=none;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="240" y="185"/><mxPoint x="340" y="185"/></Array></mxGeometry></mxCell>
+        <mxCell id="m4" value="uploadStream(files)" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="240" y="225"/><mxPoint x="405" y="225"/></Array></mxGeometry></mxCell>
+        <mxCell id="m5" value="{ url, public_id }" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="405" y="260"/><mxPoint x="240" y="260"/></Array></mxGeometry></mxCell>
+        <mxCell id="m6" value="Post.save({ status: processing })" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="240" y="300"/><mxPoint x="575" y="300"/></Array></mxGeometry></mxCell>
+        <mxCell id="m7" value="{ code: 201, data: post }" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="240" y="340"/><mxPoint x="80" y="340"/></Array></mxGeometry></mxCell>
+        <mxCell id="m8" value="triggerImmediateModeration(postId) [async]" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="240" y="390"/><mxPoint x="745" y="390"/></Array></mxGeometry></mxCell>
+        <mxCell id="m9" value="analyzeContent(text, images)" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="745" y="430"/><mxPoint x="915" y="430"/></Array></mxGeometry></mxCell>
+        <mxCell id="m10" value="{ overallRisk, categories }" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="915" y="465"/><mxPoint x="745" y="465"/></Array></mxGeometry></mxCell>
+        <mxCell id="m11" value="evaluateFinalDecision(t1, t2, t3)" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=none;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="745" y="505"/><mxPoint x="860" y="505"/></Array></mxGeometry></mxCell>
+        <mxCell id="m12" value="Post.updateOne({ status: active/hidden/pending_admin })" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="745" y="545"/><mxPoint x="575" y="545"/></Array></mxGeometry></mxCell>
+        <mxCell id="m13" value="emit(SERVER_POST_MODERATED, postId, status)" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="745" y="590"/><mxPoint x="1085" y="590"/></Array></mxGeometry></mxCell>
+        <mxCell id="m14" value="Hiển thị bài viết lên Feed" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1085" y="625"/><mxPoint x="80" y="625"/></Array></mxGeometry></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <!-- ========== SD03: BÌNH LUẬN ========== -->
+  <diagram name="SD03 - Bình luận" id="sd03">
+    <mxGraphModel grid="0" pageWidth="1100" pageHeight="900">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <!-- Lifelines -->
+        <mxCell id="c1" value="Client" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="40" y="30" width="100" height="40" as="geometry"/></mxCell>
+        <mxCell id="c1l" value="" style="endArrow=none;dashed=1;strokeColor=#6c8ebf;" edge="1" source="c1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="90" y="900"/></Array></mxGeometry></mxCell>
+        <mxCell id="s1" value="Server" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="210" y="30" width="100" height="40" as="geometry"/></mxCell>
+        <mxCell id="s1l" value="" style="endArrow=none;dashed=1;strokeColor=#82b366;" edge="1" source="s1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="260" y="900"/></Array></mxGeometry></mxCell>
+        <mxCell id="rx1" value="Regex Engine" style="rounded=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="380" y="30" width="120" height="40" as="geometry"/></mxCell>
+        <mxCell id="rx1l" value="" style="endArrow=none;dashed=1;strokeColor=#d79b00;" edge="1" source="rx1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="440" y="900"/></Array></mxGeometry></mxCell>
+        <mxCell id="vb1" value="ViSoBERT" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="570" y="30" width="120" height="40" as="geometry"/></mxCell>
+        <mxCell id="vb1l" value="" style="endArrow=none;dashed=1;strokeColor=#9673a6;" edge="1" source="vb1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="630" y="900"/></Array></mxGeometry></mxCell>
+        <mxCell id="db1" value="MongoDB" style="rounded=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="760" y="30" width="110" height="40" as="geometry"/></mxCell>
+        <mxCell id="db1l" value="" style="endArrow=none;dashed=1;strokeColor=#d6b656;" edge="1" source="db1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="815" y="900"/></Array></mxGeometry></mxCell>
+        <mxCell id="sk1" value="Socket.io" style="rounded=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="940" y="30" width="110" height="40" as="geometry"/></mxCell>
+        <mxCell id="sk1l" value="" style="endArrow=none;dashed=1;strokeColor=#b85450;" edge="1" source="sk1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="995" y="900"/></Array></mxGeometry></mxCell>
+        <!-- Messages -->
+        <mxCell id="m1" value="POST /api/v1/post/comment/:postId (content)" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="90" y="110"/><mxPoint x="260" y="110"/></Array></mxGeometry></mxCell>
+        <mxCell id="m2" value="Kiểm tra rate limit (2.5s)" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=none;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="260" y="150"/><mxPoint x="360" y="150"/></Array></mxGeometry></mxCell>
+        <mxCell id="m3" value="evaluateCommentToxicity(content)" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="260" y="190"/><mxPoint x="440" y="190"/></Array></mxGeometry></mxCell>
+        <mxCell id="m4" value="{ isToxic: false }" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="440" y="225"/><mxPoint x="260" y="225"/></Array></mxGeometry></mxCell>
+        <mxCell id="m5" value="POST /predict (text)" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="260" y="265"/><mxPoint x="630" y="265"/></Array></mxGeometry></mxCell>
+        <mxCell id="m6" value="{ label: CLEAN, score: 0.1 }" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="630" y="300"/><mxPoint x="260" y="300"/></Array></mxGeometry></mxCell>
+        <mxCell id="m7" value="Comment.create({ status: active, moderation })" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="260" y="340"/><mxPoint x="815" y="340"/></Array></mxGeometry></mxCell>
+        <mxCell id="m8" value="emit(SERVER_RETURN_NEW_COMMENT)" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="260" y="385"/><mxPoint x="995" y="385"/></Array></mxGeometry></mxCell>
+        <mxCell id="m9" value="Hiển thị bình luận realtime" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="995" y="420"/><mxPoint x="90" y="420"/></Array></mxGeometry></mxCell>
+        <mxCell id="m10" value="{ code: 201, data: comment }" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="260" y="460"/><mxPoint x="90" y="460"/></Array></mxGeometry></mxCell>
+        <!-- Notes -->
+        <mxCell id="note1" value="[Alt] ViSoBERT offline → fallback về kết quả Regex" style="text;fontSize=11;fontStyle=2;fillColor=#fff2cc;strokeColor=#d6b656;rounded=1;" vertex="1" parent="1"><mxGeometry x="40" y="530" width="380" height="35" as="geometry"/></mxCell>
+        <mxCell id="note2" value="[Alt] isToxic = true + filterToxicComments = true → status = hidden" style="text;fontSize=11;fontStyle=2;fillColor=#f8cecc;strokeColor=#b85450;rounded=1;" vertex="1" parent="1"><mxGeometry x="40" y="575" width="420" height="35" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <!-- ========== SD04: NHẮN TIN REALTIME ========== -->
+  <diagram name="SD04 - Nhắn tin realtime" id="sd04">
+    <mxGraphModel grid="0" pageWidth="1100" pageHeight="850">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <!-- Lifelines -->
+        <mxCell id="c1" value="Client A (Gửi)" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="30" y="30" width="130" height="40" as="geometry"/></mxCell>
+        <mxCell id="c1l" value="" style="endArrow=none;dashed=1;strokeColor=#6c8ebf;" edge="1" source="c1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="95" y="850"/></Array></mxGeometry></mxCell>
+        <mxCell id="sk1" value="Socket.io Server" style="rounded=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="240" y="30" width="140" height="40" as="geometry"/></mxCell>
+        <mxCell id="sk1l" value="" style="endArrow=none;dashed=1;strokeColor=#b85450;" edge="1" source="sk1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="310" y="850"/></Array></mxGeometry></mxCell>
+        <mxCell id="s1" value="Server (Express)" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="460" y="30" width="140" height="40" as="geometry"/></mxCell>
+        <mxCell id="s1l" value="" style="endArrow=none;dashed=1;strokeColor=#82b366;" edge="1" source="s1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="530" y="850"/></Array></mxGeometry></mxCell>
+        <mxCell id="cl1" value="Cloudinary" style="rounded=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="680" y="30" width="110" height="40" as="geometry"/></mxCell>
+        <mxCell id="cl1l" value="" style="endArrow=none;dashed=1;strokeColor=#d6b656;" edge="1" source="cl1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="735" y="850"/></Array></mxGeometry></mxCell>
+        <mxCell id="db1" value="MongoDB" style="rounded=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="860" y="30" width="110" height="40" as="geometry"/></mxCell>
+        <mxCell id="db1l" value="" style="endArrow=none;dashed=1;strokeColor=#d6b656;" edge="1" source="db1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="915" y="850"/></Array></mxGeometry></mxCell>
+        <mxCell id="c2" value="Client B (Nhận)" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="1040" y="30" width="130" height="40" as="geometry"/></mxCell>
+        <mxCell id="c2l" value="" style="endArrow=none;dashed=1;strokeColor=#6c8ebf;" edge="1" source="c2" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1105" y="850"/></Array></mxGeometry></mxCell>
+        <!-- Messages -->
+        <mxCell id="m1" value="emit(CLIENT_SEND_MESSAGE, { roomId, content })" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="95" y="110"/><mxPoint x="310" y="110"/></Array></mxGeometry></mxCell>
+        <mxCell id="m2" value="POST /api/v1/chat/upload-images [nếu có ảnh]" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="310" y="150"/><mxPoint x="530" y="150"/></Array></mxGeometry></mxCell>
+        <mxCell id="m3" value="uploadStream(files)" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="530" y="190"/><mxPoint x="735" y="190"/></Array></mxGeometry></mxCell>
+        <mxCell id="m4" value="{ urls }" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="735" y="225"/><mxPoint x="530" y="225"/></Array></mxGeometry></mxCell>
+        <mxCell id="m5" value="Chat.create({ content, images })" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="530" y="265"/><mxPoint x="915" y="265"/></Array></mxGeometry></mxCell>
+        <mxCell id="m6" value="RoomChat.updateOne({ lastMessage })" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="530" y="305"/><mxPoint x="915" y="305"/></Array></mxGeometry></mxCell>
+        <mxCell id="m7" value="{ message saved }" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="530" y="345"/><mxPoint x="310" y="345"/></Array></mxGeometry></mxCell>
+        <mxCell id="m8" value="emit(SERVER_RETURN_NEW_MESSAGE, message) to room" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="310" y="390"/><mxPoint x="1105" y="390"/></Array></mxGeometry></mxCell>
+        <mxCell id="m9" value="Hiển thị tin nhắn realtime" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=none;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1105" y="430"/><mxPoint x="1180" y="430"/></Array></mxGeometry></mxCell>
+        <mxCell id="m10" value="emit(SERVER_UPDATE_UNREAD, { roomId, count })" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="310" y="475"/><mxPoint x="1105" y="475"/></Array></mxGeometry></mxCell>
+        <mxCell id="m11" value="Cập nhật badge tin chưa đọc" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=none;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1105" y="510"/><mxPoint x="1180" y="510"/></Array></mxGeometry></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <!-- ========== SD05: KIỂM DUYỆT AI TỰ ĐỘNG ========== -->
+  <diagram name="SD05 - Kiểm duyệt AI tự động" id="sd05">
+    <mxGraphModel grid="0" pageWidth="1200" pageHeight="950">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <!-- Lifelines -->
+        <mxCell id="s1" value="Server" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="30" y="30" width="100" height="40" as="geometry"/></mxCell>
+        <mxCell id="s1l" value="" style="endArrow=none;dashed=1;strokeColor=#82b366;" edge="1" source="s1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="80" y="950"/></Array></mxGeometry></mxCell>
+        <mxCell id="rd1" value="Redis Queue" style="rounded=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="200" y="30" width="120" height="40" as="geometry"/></mxCell>
+        <mxCell id="rd1l" value="" style="endArrow=none;dashed=1;strokeColor=#b85450;" edge="1" source="rd1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="260" y="950"/></Array></mxGeometry></mxCell>
+        <mxCell id="wk1" value="AI Worker" style="rounded=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="390" y="30" width="110" height="40" as="geometry"/></mxCell>
+        <mxCell id="wk1l" value="" style="endArrow=none;dashed=1;strokeColor=#d79b00;" edge="1" source="wk1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="445" y="950"/></Array></mxGeometry></mxCell>
+        <mxCell id="gm1" value="Gemini API" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="570" y="30" width="120" height="40" as="geometry"/></mxCell>
+        <mxCell id="gm1l" value="" style="endArrow=none;dashed=1;strokeColor=#9673a6;" edge="1" source="gm1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="630" y="950"/></Array></mxGeometry></mxCell>
+        <mxCell id="de1" value="Decision Engine" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="760" y="30" width="140" height="40" as="geometry"/></mxCell>
+        <mxCell id="de1l" value="" style="endArrow=none;dashed=1;strokeColor=#6c8ebf;" edge="1" source="de1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="830" y="950"/></Array></mxGeometry></mxCell>
+        <mxCell id="db1" value="MongoDB" style="rounded=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="970" y="30" width="110" height="40" as="geometry"/></mxCell>
+        <mxCell id="db1l" value="" style="endArrow=none;dashed=1;strokeColor=#d6b656;" edge="1" source="db1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1025" y="950"/></Array></mxGeometry></mxCell>
+        <mxCell id="sk1" value="Socket.io" style="rounded=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="1140" y="30" width="110" height="40" as="geometry"/></mxCell>
+        <mxCell id="sk1l" value="" style="endArrow=none;dashed=1;strokeColor=#b85450;" edge="1" source="sk1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1195" y="950"/></Array></mxGeometry></mxCell>
+        <!-- Messages -->
+        <mxCell id="m1" value="triggerImmediateModeration(postId)" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="80" y="110"/><mxPoint x="260" y="110"/></Array></mxGeometry></mxCell>
+        <mxCell id="m2" value="Bốc job (Atomic Lock trên DB)" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="260" y="150"/><mxPoint x="445" y="150"/></Array></mxGeometry></mxCell>
+        <mxCell id="m3" value="Tầng 2 sâu: OCR nếu nghi vấn" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=none;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="445" y="190"/><mxPoint x="560" y="190"/></Array></mxGeometry></mxCell>
+        <mxCell id="m4" value="analyzeContent(text, base64Images)" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="445" y="230"/><mxPoint x="630" y="230"/></Array></mxGeometry></mxCell>
+        <mxCell id="m5" value="{ overallRisk, categories, evidence }" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="630" y="270"/><mxPoint x="445" y="270"/></Array></mxGeometry></mxCell>
+        <mxCell id="m6" value="evaluateFinalDecision({ t1, t2, t3 })" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="445" y="315"/><mxPoint x="830" y="315"/></Array></mxGeometry></mxCell>
+        <mxCell id="m7" value="{ action, status, moderationStatus, reasonCode }" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="830" y="355"/><mxPoint x="445" y="355"/></Array></mxGeometry></mxCell>
+        <mxCell id="m8" value="Kiểm tra requestId + contentVersion (chống stale)" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=none;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="445" y="400"/><mxPoint x="560" y="400"/></Array></mxGeometry></mxCell>
+        <mxCell id="m9" value="Post.updateOne({ status, moderationStatus })" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="445" y="440"/><mxPoint x="1025" y="440"/></Array></mxGeometry></mxCell>
+        <mxCell id="m10" value="ModerationLog.create({ ... })" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="445" y="480"/><mxPoint x="1025" y="480"/></Array></mxGeometry></mxCell>
+        <mxCell id="m11" value="emit(SERVER_POST_MODERATED, { postId, status })" style="edgeStyle=orthogonalEdgeStyle;fontSize=11;endArrow=block;endFill=1;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="445" y="525"/><mxPoint x="1195" y="525"/></Array></mxGeometry></mxCell>
+        <!-- Notes -->
+        <mxCell id="note1" value="[Alt] Gemini timeout → retry tối đa 3 lần, sau đó → pending_admin" style="text;fontSize=11;fontStyle=2;fillColor=#fff2cc;strokeColor=#d6b656;rounded=1;" vertex="1" parent="1"><mxGeometry x="30" y="620" width="440" height="35" as="geometry"/></mxCell>
+        <mxCell id="note2" value="[Alt] Post đã bị xóa → Worker ghi log MODERATION_DISCARDED, không update" style="text;fontSize=11;fontStyle=2;fillColor=#f8cecc;strokeColor=#b85450;rounded=1;" vertex="1" parent="1"><mxGeometry x="30" y="665" width="480" height="35" as="geometry"/></mxCell>
+        <mxCell id="note3" value="[Alt] Worker cũ (stale) → requestId không khớp → discard, ghi audit log" style="text;fontSize=11;fontStyle=2;fillColor=#dae8fc;strokeColor=#6c8ebf;rounded=1;" vertex="1" parent="1"><mxGeometry x="30" y="710" width="460" height="35" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+</mxfile>

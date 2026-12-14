@@ -947,14 +947,17 @@ module.exports.analyzeReportWithAI = async (req, res) => {
       const u = await User.findById(report.target_id);
       textToAnalyze = u ? `${u.fullName || ""} ${u.bio || ""}` : "";
     } else if (report.target_type === "room") {
-      const evidenceText = Array.isArray(report.evidenceMessages)
-        ? report.evidenceMessages.map((m) => `${m.senderName || "User"}: ${m.content || ""}`).join(" | ")
-        : "";
+      const evidenceMsgs = Array.isArray(report.evidenceMessages) ? report.evidenceMessages : [];
+      const evidenceText = evidenceMsgs
+        .map((m) => `${m.senderName || "User"}: ${m.content || ""}`)
+        .join(" | ");
       const room = await RoomChat.findById(report.target_id).select("title").lean();
       textToAnalyze = `${room?.title || ""} ${evidenceText}`.trim();
-      if (u && u.avatar) {
-        imageUrls = [u.avatar];
-      }
+      // Lấy ảnh từ các tin nhắn bằng chứng (tối đa 3 ảnh đầu tiên)
+      imageUrls = evidenceMsgs
+        .flatMap((m) => (Array.isArray(m.images) ? m.images : []))
+        .filter(Boolean)
+        .slice(0, 3);
     }
 
     const aiResult = await analyzeContentWithAI(textToAnalyze, report.reason, report.reasonCategory, imageUrls);
