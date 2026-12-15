@@ -10,11 +10,13 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { getAdminReports, analyzeReportWithAI, resolveReport } from '../../../services/adminServices';
-import { useAdminTheme } from '../../../layout/Admin/index.jsx';
+import { useAdminTheme, useAdminPermissions } from '../../../layout/Admin/index.jsx';
 import AdminPagination from '../../../components/AdminPagination';
 
 function ReportsAdmin() {
     const { isDark } = useAdminTheme();
+    const { isSuperAdmin, hasPermission } = useAdminPermissions();
+    const canResolve = isSuperAdmin || hasPermission('moderation.resolve');
     const [loading, setLoading] = useState(true);
     const [reports, setReports] = useState([]);
     const [statusFilter, setStatusFilter] = useState('all');
@@ -341,7 +343,7 @@ function ReportsAdmin() {
                                 </div>
 
                                 {/* Decision Actions */}
-                                {report.status !== 'resolved' && (
+                                {report.status !== 'resolved' && canResolve && (
                                     <div className={`flex flex-wrap items-center justify-end gap-2 border-t pt-3 ${isDark ? 'border-white/10' : 'border-slate-100'}`}>
                                         <button
                                             type="button"

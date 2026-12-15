@@ -22,7 +22,7 @@ import {
     updateAdminRoomStatus,
     analyzeReportWithAI,
 } from '../../../services/adminServices';
-import { useAdminTheme } from '../../../layout/Admin/index.jsx';
+import { useAdminTheme, useAdminPermissions } from '../../../layout/Admin/index.jsx';
 import useDebounce from '../../../hooks/useDebounce';
 import AdminPagination from '../../../components/AdminPagination';
 
@@ -38,6 +38,8 @@ const REASON_LABELS = {
 
 function RoomReportsAdmin() {
     const { isDark } = useAdminTheme();
+    const { isSuperAdmin, hasPermission } = useAdminPermissions();
+    const canManageRoomReports = isSuperAdmin || hasPermission('room_reports.manage');
     const [activeTab, setActiveTab] = useState('reports'); // 'reports' | 'rooms'
 
     // Tab 1: Room Reports State
@@ -484,7 +486,7 @@ function RoomReportsAdmin() {
                                                 Phân tích AI
                                             </button>
 
-                                            {room && room.status !== 'blocked' ? (
+                                            {canManageRoomReports && (room && room.status !== 'blocked' ? (
                                                 <button
                                                     type="button"
                                                     disabled={isResolving}
@@ -504,9 +506,9 @@ function RoomReportsAdmin() {
                                                         <Unlock className="h-3.5 w-3.5" /> Mở khóa nhóm
                                                     </button>
                                                 )
-                                            )}
+                                            ))}
 
-                                            {report.status === 'pending' && (
+                                            {canManageRoomReports && report.status === 'pending' && (
                                                 <button
                                                     type="button"
                                                     disabled={isResolving}
@@ -677,25 +679,31 @@ function RoomReportsAdmin() {
                                                         </span>
                                                     </td>
                                                     <td className="px-6 py-4 text-right">
-                                                        <button
-                                                            type="button"
-                                                            disabled={isToggling}
-                                                            onClick={() => handleToggleRoomStatus(room)}
-                                                            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition disabled:opacity-50 ${
-                                                                isBlocked
-                                                                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20'
-                                                                    : 'border-rose-500/30 bg-rose-500/10 text-rose-500 hover:bg-rose-500/20'
-                                                            }`}
-                                                        >
-                                                            {isToggling ? (
-                                                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                                            ) : isBlocked ? (
-                                                                <Unlock className="h-3.5 w-3.5" />
-                                                            ) : (
-                                                                <Lock className="h-3.5 w-3.5" />
-                                                            )}
-                                                            {isBlocked ? 'Mở khóa' : 'Khóa nhóm'}
-                                                        </button>
+                                                        {canManageRoomReports ? (
+                                                            <button
+                                                                type="button"
+                                                                disabled={isToggling}
+                                                                onClick={() => handleToggleRoomStatus(room)}
+                                                                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition disabled:opacity-50 ${
+                                                                    isBlocked
+                                                                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20'
+                                                                        : 'border-rose-500/30 bg-rose-500/10 text-rose-500 hover:bg-rose-500/20'
+                                                                }`}
+                                                            >
+                                                                {isToggling ? (
+                                                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                                                ) : isBlocked ? (
+                                                                    <Unlock className="h-3.5 w-3.5" />
+                                                                ) : (
+                                                                    <Lock className="h-3.5 w-3.5" />
+                                                                )}
+                                                                {isBlocked ? 'Mở khóa' : 'Khóa nhóm'}
+                                                            </button>
+                                                        ) : (
+                                                            <span className={`text-[11px] font-medium ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                                                                Chỉ xem
+                                                            </span>
+                                                        )}
                                                     </td>
                                                 </tr>
                                             );

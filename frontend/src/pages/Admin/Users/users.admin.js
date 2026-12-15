@@ -24,16 +24,18 @@ import {
     Globe,
     Clock,
     CheckCircle2,
+    KeyRound,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { getAdminUsers, getAdminUserDetail, updateUserStatus, updateUserRole, softDeleteAdminUser } from '../../../services/adminServices';
-import { useAdminTheme } from '../../../layout/Admin/index.jsx';
+import { getAdminUsers, getAdminUserDetail, updateUserStatus, updateUserRole, softDeleteAdminUser, getAdminRoles, assignAdminUserRole } from '../../../services/adminServices';
+import { useAdminTheme, useAdminPermissions } from '../../../layout/Admin/index.jsx';
 import useDebounce from '../../../hooks/useDebounce';
 import ConfirmModal from '../../../components/ConfirmModal';
 import AdminPagination from '../../../components/AdminPagination';
 
 function UsersAdmin() {
     const { isDark } = useAdminTheme();
+    const { isSuperAdmin: ctxSuperAdmin, hasPermission } = useAdminPermissions();
     const [loading, setLoading] = useState(true);
     const [users, setUsers] = useState([]);
     const [pagination, setPagination] = useState({ page: 1, limit: 10, totalPages: 1, total: 0 });
@@ -47,6 +49,8 @@ function UsersAdmin() {
     const [currentUserIsSuperAdmin, setCurrentUserIsSuperAdmin] = useState(false);
     const [copiedId, setCopiedId] = useState(false);
     const [confirmModal, setConfirmModal] = useState({ isOpen: false });
+    const [availableRoles, setAvailableRoles] = useState([]);
+    const [assigningRole, setAssigningRole] = useState(false);
 
     const canManageUser = (u) => {
         if (!u) return false;
@@ -119,6 +123,52 @@ function UsersAdmin() {
     useEffect(() => {
         fetchUsers(1);
     }, [debouncedKeyword, statusFilter, roleFilter]);
+
+    useEffect(() => {
+        if (!ctxSuperAdmin && !hasPermission('roles.view')) return;
+        let mounted = true;
+        getAdminRoles()
+            .then((res) => {
+                if (mounted && res?.code === 200 && res?.data?.roles) {
+                    setAvailableRoles(res.data.roles);
+                }
+            })
+            .catch(() => {});
+        return () => {
+            mounted = false;
+        };
+    }, [ctxSuperAdmin, hasPermission]);
+
+    const handleAssignRbacRole = async (user, nextRoleId) => {
+        if (!user) return;
+        try {
+            setAssigningRole(true);
+            const res = await assignAdminUserRole(user._id, nextRoleId || null);
+            if (res?.code === 200) {
+                const updatedRoleObj = res.data?.roleId || null;
+                const updatedRoleField = res.data?.role || user.role;
+                toast.success(res.message || 'Đã cập nhật vai trò RBAC');
+                setUsers((prev) =>
+                    prev.map((item) =>
+                        item._id === user._id
+                            ? { ...item, role: updatedRoleField, roleId: updatedRoleObj }
+                            : item
+                    )
+                );
+                setSelectedUserDetail((prev) =>
+                    prev && prev._id === user._id
+                        ? { ...prev, role: updatedRoleField, roleId: updatedRoleObj }
+                        : prev
+                );
+            } else {
+                toast.error(res?.message || 'Không thể gán vai trò');
+            }
+        } catch (err) {
+            toast.error(err?.response?.data?.message || 'Lỗi khi gán vai trò RBAC');
+        } finally {
+            setAssigningRole(false);
+        }
+    };
 
     const handleToggleStatus = (user) => {
         const isBlocking = user.status !== 'blocked';
@@ -356,18 +406,26 @@ function UsersAdmin() {
                                             </td>
 
                                             <td className="px-6 py-4">
-                                                <span
-                                                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                                                        u.isSuperAdmin
-                                                            ? 'bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/40'
-                                                            : isAdmin
-                                                            ? 'bg-amber-500/15 text-amber-500 border border-amber-500/30'
-                                                            : 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30'
-                                                    }`}
-                                                >
-                                                    <Shield className="h-3 w-3" />
-                                                    {u.isSuperAdmin ? 'Super Admin' : isAdmin ? 'Admin' : 'Member'}
-                                                </span>
+                                                <div className="flex flex-col items-start gap-1">
+                                                    <span
+                                                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                                                            u.isSuperAdmin
+                                                                ? 'bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/40'
+                                                                : isAdmin
+                                                                ? 'bg-amber-500/15 text-amber-500 border border-amber-500/30'
+                                                                : 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30'
+                                                        }`}
+                                                    >
+                                                        <Shield className="h-3 w-3" />
+                                                        {u.isSuperAdmin ? 'Super Admin' : isAdmin ? 'Admin' : 'Member'}
+                                                    </span>
+                                                    {u.roleId?.name && (
+                                                        <span className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/25">
+                                                            <KeyRound className="h-2.5 w-2.5" />
+                                                            {u.roleId.name}
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </td>
 
                                             <td className="px-6 py-4">
@@ -406,45 +464,51 @@ function UsersAdmin() {
 
                                                         {canManageUser(u) && (
                                                             <>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        handleToggleRole(u);
-                                                                    }}
-                                                                    className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500 transition hover:bg-amber-500/20"
-                                                                    title={isAdmin ? 'Hạ quyền xuống User' : 'Nâng quyền Admin'}
-                                                                >
-                                                                    <ShieldCheck className="h-4 w-4" />
-                                                                </button>
+                                                                {(ctxSuperAdmin || hasPermission('users.role')) && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            handleToggleRole(u);
+                                                                        }}
+                                                                        className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500 transition hover:bg-amber-500/20"
+                                                                        title={isAdmin ? 'Hạ quyền xuống User' : 'Nâng quyền Admin'}
+                                                                    >
+                                                                        <ShieldCheck className="h-4 w-4" />
+                                                                    </button>
+                                                                )}
 
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        handleToggleStatus(u);
-                                                                    }}
-                                                                    className={`flex h-8 w-8 items-center justify-center rounded-xl transition ${
-                                                                        isBlocked
-                                                                            ? 'bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20'
-                                                                            : 'bg-rose-500/10 text-rose-500 hover:bg-rose-500/20'
-                                                                    }`}
-                                                                    title={isBlocked ? 'Mở khóa tài khoản' : 'Khóa tài khoản (Ban)'}
-                                                                >
-                                                                    {isBlocked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
-                                                                </button>
+                                                                {(ctxSuperAdmin || hasPermission('users.lock')) && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            handleToggleStatus(u);
+                                                                        }}
+                                                                        className={`flex h-8 w-8 items-center justify-center rounded-xl transition ${
+                                                                            isBlocked
+                                                                                ? 'bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20'
+                                                                                : 'bg-rose-500/10 text-rose-500 hover:bg-rose-500/20'
+                                                                        }`}
+                                                                        title={isBlocked ? 'Mở khóa tài khoản' : 'Khóa tài khoản (Ban)'}
+                                                                    >
+                                                                        {isBlocked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+                                                                    </button>
+                                                                )}
 
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        handleDeleteUser(u);
-                                                                    }}
-                                                                    className="flex h-8 w-8 items-center justify-center rounded-xl bg-red-500/10 text-red-500 transition hover:bg-red-500/20"
-                                                                    title="Xóa mềm"
-                                                                >
-                                                                    <Trash2 className="h-4 w-4" />
-                                                                </button>
+                                                                {(ctxSuperAdmin || hasPermission('users.delete')) && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            handleDeleteUser(u);
+                                                                        }}
+                                                                        className="flex h-8 w-8 items-center justify-center rounded-xl bg-red-500/10 text-red-500 transition hover:bg-red-500/20"
+                                                                        title="Xóa mềm"
+                                                                    >
+                                                                        <Trash2 className="h-4 w-4" />
+                                                                    </button>
+                                                                )}
                                                             </>
                                                         )}
                                                     </div>
@@ -721,6 +785,42 @@ function UsersAdmin() {
                             )}
                         </div>
 
+                        {/* RBAC Role Assignment */}
+                        {(ctxSuperAdmin || hasPermission('users.role')) && availableRoles.length > 0 && canManageUser(selectedUserDetail) && (
+                            <div className={`mb-4 rounded-xl border p-3.5 ${isDark ? 'border-slate-800 bg-slate-900/50' : 'border-slate-200 bg-slate-50/70'}`}>
+                                <div className="flex items-center justify-between gap-2 mb-2">
+                                    <label className={`flex items-center gap-1.5 text-xs font-bold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                                        <KeyRound className="h-3.5 w-3.5 text-blue-500" />
+                                        Phân quyền Ma trận (RBAC Role)
+                                    </label>
+                                    {selectedUserDetail.roleId?.name && (
+                                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-600 dark:text-blue-400">
+                                            Đang giữ: {selectedUserDetail.roleId.name}
+                                        </span>
+                                    )}
+                                </div>
+                                <select
+                                    disabled={assigningRole}
+                                    value={selectedUserDetail.roleId?._id || ''}
+                                    onChange={(e) => handleAssignRbacRole(selectedUserDetail, e.target.value)}
+                                    className={`w-full rounded-xl border px-3 py-2 text-xs font-medium outline-none transition ${
+                                        isDark
+                                            ? 'bg-slate-900 border-slate-700 text-white focus:border-blue-500 disabled:opacity-60'
+                                            : 'bg-white border-slate-200 text-slate-900 focus:border-blue-500 disabled:bg-slate-100'
+                                    }`}
+                                >
+                                    <option value="">-- Không gán vai trò RBAC --</option>
+                                    {availableRoles
+                                        .filter((r) => r.slug !== 'super_admin' || ctxSuperAdmin)
+                                        .map((r) => (
+                                            <option key={r._id} value={r._id}>
+                                                {r.name} ({(r.permissions || []).length} quyền)
+                                            </option>
+                                        ))}
+                                </select>
+                            </div>
+                        )}
+
                         {/* Quick Actions Footer */}
                         <div className={`flex flex-wrap items-center justify-end gap-2 border-t pt-4 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
                             {!canManageUser(selectedUserDetail) ? (
@@ -732,37 +832,48 @@ function UsersAdmin() {
                                             : 'Chỉ Super Admin mới có quyền hạ quyền, khóa hoặc xóa tài khoản Admin khác.'}
                                     </span>
                                 </div>
+                            ) : !(ctxSuperAdmin || hasPermission('users.role') || hasPermission('users.lock') || hasPermission('users.delete')) ? (
+                                <div className={`flex w-full items-center justify-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${isDark ? 'border-slate-800 bg-slate-900/60 text-slate-400' : 'border-slate-200 bg-slate-50 text-slate-500'}`}>
+                                    <Eye className="h-4 w-4 shrink-0" />
+                                    <span>Bạn đang ở chế độ chỉ xem (chưa được cấp quyền khóa, đổi quyền hoặc xóa người dùng).</span>
+                                </div>
                             ) : (
                                 <>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleToggleRole(selectedUserDetail)}
-                                        className="flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs font-bold text-amber-500 transition hover:bg-amber-500/20"
-                                    >
-                                        <ShieldCheck className="h-4 w-4" />
-                                        {selectedUserDetail.role === 'admin' ? 'Hạ xuống User' : 'Nâng Admin'}
-                                    </button>
+                                    {(ctxSuperAdmin || hasPermission('users.role')) && (
+                                        <button
+                                            type="button"
+                                            onClick={() => handleToggleRole(selectedUserDetail)}
+                                            className="flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs font-bold text-amber-500 transition hover:bg-amber-500/20"
+                                        >
+                                            <ShieldCheck className="h-4 w-4" />
+                                            {selectedUserDetail.role === 'admin' ? 'Hạ xuống User' : 'Nâng Admin'}
+                                        </button>
+                                    )}
 
-                                    <button
-                                        type="button"
-                                        onClick={() => handleToggleStatus(selectedUserDetail)}
-                                        className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
-                                            selectedUserDetail.status === 'blocked'
-                                                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20'
-                                                : 'border-rose-500/30 bg-rose-500/10 text-rose-500 hover:bg-rose-500/20'
-                                        }`}
-                                    >
-                                        {selectedUserDetail.status === 'blocked' ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
-                                        {selectedUserDetail.status === 'blocked' ? 'Mở khóa' : 'Khóa tài khoản'}
-                                    </button>
+                                    {(ctxSuperAdmin || hasPermission('users.lock')) && (
+                                        <button
+                                            type="button"
+                                            onClick={() => handleToggleStatus(selectedUserDetail)}
+                                            className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+                                                selectedUserDetail.status === 'blocked'
+                                                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20'
+                                                    : 'border-rose-500/30 bg-rose-500/10 text-rose-500 hover:bg-rose-500/20'
+                                            }`}
+                                        >
+                                            {selectedUserDetail.status === 'blocked' ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+                                            {selectedUserDetail.status === 'blocked' ? 'Mở khóa' : 'Khóa tài khoản'}
+                                        </button>
+                                    )}
 
-                                    <button
-                                        type="button"
-                                        onClick={() => handleDeleteUser(selectedUserDetail)}
-                                        className="flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs font-bold text-red-500 transition hover:bg-red-500/20"
-                                    >
-                                        <Trash2 className="h-4 w-4" /> Xóa mềm
-                                    </button>
+                                    {(ctxSuperAdmin || hasPermission('users.delete')) && (
+                                        <button
+                                            type="button"
+                                            onClick={() => handleDeleteUser(selectedUserDetail)}
+                                            className="flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs font-bold text-red-500 transition hover:bg-red-500/20"
+                                        >
+                                            <Trash2 className="h-4 w-4" /> Xóa mềm
+                                        </button>
+                                    )}
                                 </>
                             )}
                         </div>

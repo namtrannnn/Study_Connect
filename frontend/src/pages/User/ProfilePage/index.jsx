@@ -31,6 +31,7 @@ import {
     Sun,
     Moon,
     KeyRound,
+    MoreHorizontal,
 } from 'lucide-react';
 import { LOGOUT } from '../../../redux/userSlice';
 import { TOGGLE_THEME } from '../../../redux/themeSlice';
@@ -72,6 +73,21 @@ export default function ProfilePage() {
     const [savedPosts, setSavedPosts] = useState([]);
     const [savedCursor, setSavedCursor] = useState(null);
     const [hasMoreSaved, setHasMoreSaved] = useState(false);
+
+    // Collections state
+    const [collections, setCollections] = useState([]);
+    const [activeCollection, setActiveCollection] = useState(null);
+    const [collectionPosts, setCollectionPosts] = useState([]);
+    const [collectionLoading, setCollectionLoading] = useState(false);
+    const [showCreateCollection, setShowCreateCollection] = useState(false);
+    const [newCollectionName, setNewCollectionName] = useState('');
+    const [creatingCollection, setCreatingCollection] = useState(false);
+    const [showAddToCollectionModal, setShowAddToCollectionModal] = useState(false);
+    const [totalSavedCount, setTotalSavedCount] = useState(0);
+    const [collectionMenuOpenId, setCollectionMenuOpenId] = useState(null);
+    const [editingCollectionId, setEditingCollectionId] = useState(null);
+    const [editingCollectionName, setEditingCollectionName] = useState('');
+    const [confirmDeleteCollectionId, setConfirmDeleteCollectionId] = useState(null);
 
     // Liked posts state
     const [likedPosts, setLikedPosts] = useState([]);
@@ -153,6 +169,7 @@ export default function ProfilePage() {
                 loadSavedPosts({ reset: true });
                 loadLikedPosts({ reset: true });
                 loadModerationPosts({ reset: true });
+                loadCollections();
             }
             loadHighlights();
             loadActiveStories();
@@ -287,11 +304,135 @@ export default function ProfilePage() {
                 setSavedPosts((prev) => (reset ? newPosts : [...prev, ...newPosts]));
                 setSavedCursor(res.nextCursor || null);
                 setHasMoreSaved(Boolean(res.hasMore));
+                if (reset) setTotalSavedCount(res.total || newPosts.length);
             }
         } catch (err) {
             console.log('Load saved posts error:', err);
         } finally {
             setSavedLoading(false);
+        }
+    };
+
+    // Load Collections
+    const loadCollections = async () => {
+        try {
+            const res = await PostServices.getMyCollections();
+            if (res?.success) {
+                setCollections(res.data || []);
+            }
+        } catch (err) {
+            console.log('Load collections error:', err);
+        }
+    };
+
+    // Load posts inside a specific collection
+    const loadCollectionPosts = async (collectionId) => {
+        try {
+            setCollectionLoading(true);
+            const res = await PostServices.getPostsByCollection(collectionId);
+            if (res?.success) {
+                setCollectionPosts(res.data?.posts || []);
+            }
+        } catch (err) {
+            console.log('Load collection posts error:', err);
+        } finally {
+            setCollectionLoading(false);
+        }
+    };
+
+    // Create new collection
+    const handleCreateCollection = async () => {
+        if (!newCollectionName.trim()) return;
+        try {
+            setCreatingCollection(true);
+            const res = await PostServices.createCollection(newCollectionName.trim());
+            if (res?.success) {
+                setCollections((prev) => [res.data, ...prev]);
+                setNewCollectionName('');
+                setShowCreateCollection(false);
+                toast.success('Đã tạo bộ sưu tập mới');
+            }
+        } catch (err) {
+            toast.error('Tạo bộ sưu tập thất bại');
+        } finally {
+            setCreatingCollection(false);
+        }
+    };
+
+    // Delete collection
+    const handleDeleteCollection = async (collectionId) => {
+        try {
+            const res = await PostServices.deleteCollection(collectionId);
+            if (res?.success) {
+                setCollections((prev) => prev.filter((c) => c._id !== collectionId));
+                if (activeCollection === collectionId) {
+                    setActiveCollection(null);
+                    setCollectionPosts([]);
+                }
+                toast.success('Đã xóa bộ sưu tập');
+            }
+        } catch (err) {
+            toast.error('Xóa bộ sưu tập thất bại');
+        }
+    };
+
+    // Rename collection
+    const handleRenameCollection = async (collectionId) => {
+        if (!editingCollectionName.trim()) return;
+        try {
+            const res = await PostServices.renameCollection(collectionId, editingCollectionName.trim());
+            if (res?.success) {
+                setCollections(prev => prev.map(c =>
+                    c._id === collectionId ? { ...c, name: editingCollectionName.trim() } : c
+                ));
+                setEditingCollectionId(null);
+                setEditingCollectionName('');
+                toast.success('Đã đổi tên bộ sưu tập');
+            }
+        } catch (err) {
+            toast.error('Đổi tên thất bại');
+        }
+    };
+
+    // Add post to collection
+    const handleAddPostToCollection = async (postId) => {
+        try {
+            const res = await PostServices.addPostToCollection(postId, activeCollection);
+            if (res?.success) {
+                // Tìm ảnh từ bài vừa thêm để cập nhật thumbnail ngay lập tức
+                const addedPost = savedPosts.find(p => (p._id || p.id) === postId);
+                const thumb = addedPost?.media?.find(m => m.type === 'image')?.url || addedPost?.media?.[0]?.url;
+                if (thumb) {
+                    setCollections(prev => prev.map(c =>
+                        c._id === activeCollection && (!c.previewImages || c.previewImages.length === 0)
+                            ? { ...c, previewImages: [thumb] }
+                            : c
+                    ));
+                }
+                loadCollectionPosts(activeCollection);
+                loadCollections();
+                toast.success('Đã thêm bài vào bộ sưu tập');
+            } else {
+                toast.error(res?.message || 'Thêm thất bại');
+            }
+        } catch (err) {
+            toast.error('Thêm bài thất bại');
+        }
+    };
+
+    // Remove post from collection
+    const handleRemoveFromCollection = async (postId) => {
+        try {
+            const res = await PostServices.removePostFromCollection(postId, activeCollection);
+            if (res?.success) {
+                setCollectionPosts((prev) => prev.filter((p) => (p._id || p.id) !== postId));
+                loadCollections(); // reload để cập nhật thumbnail
+                toast.success('Đã xóa bài khỏi bộ sưu tập');
+            } else {
+                toast.error(res?.message || 'Xóa thất bại');
+            }
+        } catch (err) {
+            toast.error('Xóa bài thất bại');
         }
     };
 
@@ -495,6 +636,7 @@ export default function ProfilePage() {
 
     /* ────────────────────────────── JSX ────────────────────────────── */
     return (
+        <>
         <div className="py-2 sm:py-6">
             <div className="mx-auto w-full max-w-4xl xl:max-w-5xl space-y-4">
                 {/* Back Button Header (Threads style for other profiles) */}
@@ -1010,40 +1152,303 @@ export default function ProfilePage() {
                     )
                 ) : activeTab === 'saved' ? (
                     /* Saved Tab */
-                    savedLoading && savedPosts.length === 0 ? (
-                        <div className="rounded-[28px] border border-gray-200/80 bg-white p-12 text-center text-sm font-medium text-gray-400 dark:border-white/10 dark:bg-[#18181b]">
-                            Đang tải bài viết đã lưu...
+                    <div className="space-y-4">
+                        {/* Header: Tiêu đề + Nút thêm bộ sưu tập */}
+                        <div className="flex items-center justify-between">
+                            <h3 className="text-base font-bold text-gray-900 dark:text-white">Bộ sưu tập</h3>
+                            <button
+                                onClick={() => setShowCreateCollection(true)}
+                                className="flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-600 hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/50 transition"
+                            >
+                                <Plus className="h-3.5 w-3.5" />
+                                Thêm bộ sưu tập
+                            </button>
                         </div>
-                    ) : savedPosts.length === 0 ? (
-                        <EmptyState
-                            icon={<Bookmark className="h-7 w-7" />}
-                            title="Chưa lưu bài viết nào"
-                            description="Những bài viết bạn lưu lại để xem sau sẽ hiển thị ở đây."
-                        />
-                    ) : (
-                        <InfiniteScroll
-                            dataLength={savedPosts.length}
-                            next={() => loadSavedPosts({ reset: false })}
-                            hasMore={hasMoreSaved}
-                            loader={
-                                <div className="py-4 text-center text-xs font-semibold text-gray-400">
-                                    Đang tải thêm...
-                                </div>
-                            }
-                            scrollableTarget="social-scroll-container"
-                        >
-                            <div className="space-y-4">
-                                {savedPosts.map((postItem) => (
-                                    <Post
-                                        key={postItem._id || postItem.id}
-                                        post={postItem}
-                                        currentUser={currentUser}
-                                        onDelete={handleDeletePost}
+
+                        {/* Modal tạo bộ sưu tập mới */}
+                        {showCreateCollection && (
+                            <div className="rounded-2xl border border-gray-200/80 bg-white p-4 dark:border-white/10 dark:bg-[#18181b]">
+                                <p className="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">Tên bộ sưu tập</p>
+                                <div className="flex gap-2">
+                                    <input
+                                        type="text"
+                                        value={newCollectionName}
+                                        onChange={(e) => setNewCollectionName(e.target.value)}
+                                        onKeyDown={(e) => e.key === 'Enter' && handleCreateCollection()}
+                                        placeholder="Ví dụ: Du lịch, Công thức..."
+                                        className="flex-1 rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-blue-400 dark:border-white/10 dark:bg-[#232323] dark:text-white"
+                                        autoFocus
                                     />
-                                ))}
+                                    <button
+                                        onClick={handleCreateCollection}
+                                        disabled={creatingCollection || !newCollectionName.trim()}
+                                        className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 transition"
+                                    >
+                                        {creatingCollection ? 'Đang tạo...' : 'Tạo'}
+                                    </button>
+                                    <button
+                                        onClick={() => { setShowCreateCollection(false); setNewCollectionName(''); }}
+                                        className="rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-500 hover:bg-gray-50 dark:border-white/10 dark:hover:bg-white/5 transition"
+                                    >
+                                        Hủy
+                                    </button>
+                                </div>
                             </div>
-                        </InfiniteScroll>
-                    )
+                        )}
+
+                        {/* Xem tất cả bài viết đã lưu */}
+                        {activeCollection === 'all' ? (
+                            <div className="space-y-4">
+                                <button
+                                    onClick={() => setActiveCollection(null)}
+                                    className="flex items-center gap-1.5 text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                                >
+                                    <ArrowLeft className="h-4 w-4" />
+                                    Quay lại bộ sưu tập
+                                </button>
+                                <h4 className="text-sm font-bold text-gray-900 dark:text-white">Tất cả bài viết đã lưu</h4>
+                                {savedLoading && savedPosts.length === 0 ? (
+                                    <div className="p-10 text-center text-sm text-gray-400">Đang tải...</div>
+                                ) : savedPosts.length === 0 ? (
+                                    <EmptyState
+                                        icon={<Bookmark className="h-7 w-7" />}
+                                        title="Chưa lưu bài viết nào"
+                                        description="Những bài viết bạn lưu lại sẽ hiển thị ở đây."
+                                    />
+                                ) : (
+                                    <InfiniteScroll
+                                        dataLength={savedPosts.length}
+                                        next={() => loadSavedPosts({ reset: false })}
+                                        hasMore={hasMoreSaved}
+                                        loader={<div className="py-4 text-center text-xs font-semibold text-gray-400">Đang tải thêm...</div>}
+                                        scrollableTarget="profile-scroll-container"
+                                    >
+                                        <div className="space-y-4">
+                                            {savedPosts.map((postItem) => (
+                                                <Post
+                                                    key={postItem._id || postItem.id}
+                                                    post={postItem}
+                                                    currentUser={currentUser}
+                                                    onDelete={handleDeletePost}
+                                                />
+                                            ))}
+                                        </div>
+                                    </InfiniteScroll>
+                                )}
+                            </div>
+
+                        ) : activeCollection ? (
+                            /* Xem bộ sưu tập cụ thể */
+                            <div className="space-y-4">
+                                <button
+                                    onClick={() => { setActiveCollection(null); setCollectionPosts([]); }}
+                                    className="flex items-center gap-1.5 text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                                >
+                                    <ArrowLeft className="h-4 w-4" />
+                                    Quay lại bộ sưu tập
+                                </button>
+                                <div className="flex items-center justify-between">
+                                    <h4 className="text-sm font-bold text-gray-900 dark:text-white">
+                                        {collections.find((c) => c._id === activeCollection)?.name}
+                                    </h4>
+                                    <button
+                                        onClick={() => setShowAddToCollectionModal(true)}
+                                        className="flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-600 hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400 transition"
+                                    >
+                                        <Plus className="h-3.5 w-3.5" />
+                                        Thêm bài viết
+                                    </button>
+                                </div>
+
+                                {/* Modal chọn bài từ All posts */}
+                                {showAddToCollectionModal && (
+                                    <div className="rounded-2xl border border-gray-200/80 bg-white p-4 dark:border-white/10 dark:bg-[#18181b]">
+                                        <div className="mb-3 flex items-center justify-between">
+                                            <p className="text-sm font-bold text-gray-900 dark:text-white">Chọn bài từ Tất cả bài viết đã lưu</p>
+                                            <button onClick={() => setShowAddToCollectionModal(false)} className="text-gray-400 hover:text-gray-600">
+                                                <X className="h-4 w-4" />
+                                            </button>
+                                        </div>
+                                        {savedPosts.length === 0 ? (
+                                            <p className="text-center text-xs text-gray-400 py-4">Chưa có bài viết nào được lưu</p>
+                                        ) : (
+                                            <div className="max-h-72 overflow-y-auto space-y-2">
+                                                {savedPosts
+                                                    .filter((p) => !collectionPosts.find((cp) => cp._id === p._id))
+                                                    .map((postItem) => {
+                                                        const firstImage = postItem.media?.find(m => m.type === 'image')?.url || postItem.media?.[0]?.url;
+                                                        return (
+                                                            <div
+                                                                key={postItem._id}
+                                                                className="flex items-center justify-between rounded-xl border border-gray-100 p-3 dark:border-white/5"
+                                                            >
+                                                                <div className="flex items-center gap-2 min-w-0">
+                                                                    {/* Ảnh bài viết hoặc avatar tác giả */}
+                                                                    {firstImage ? (
+                                                                        <img
+                                                                            src={firstImage}
+                                                                            alt=""
+                                                                            className="h-10 w-10 rounded-lg object-cover flex-shrink-0"
+                                                                        />
+                                                                    ) : (
+                                                                        <div className="h-10 w-10 rounded-lg bg-gray-100 dark:bg-gray-800 flex-shrink-0 flex items-center justify-center">
+                                                                            <Bookmark className="h-4 w-4 text-gray-400" />
+                                                                        </div>
+                                                                    )}
+                                                                    <p className="text-xs text-gray-700 dark:text-gray-300 truncate max-w-[180px]">
+                                                                        {postItem.caption || '[Bài viết không có nội dung]'}
+                                                                    </p>
+                                                                </div>
+                                                                <button
+                                                                    onClick={() => handleAddPostToCollection(postItem._id)}
+                                                                    className="ml-2 flex-shrink-0 rounded-full bg-blue-600 px-3 py-1 text-xs font-semibold text-white hover:bg-blue-700 transition"
+                                                                >
+                                                                    Thêm
+                                                                </button>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                {savedPosts.filter((p) => !collectionPosts.find((cp) => cp._id === p._id)).length === 0 && (
+                                                    <p className="text-center text-xs text-gray-400 py-4">Tất cả bài viết đã lưu đều đã có trong bộ sưu tập này</p>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+
+                                {collectionLoading ? (
+                                    <div className="rounded-2xl border border-gray-200/80 bg-white p-10 text-center text-sm text-gray-400 dark:border-white/10 dark:bg-[#18181b]">
+                                        Đang tải...
+                                    </div>
+                                ) : collectionPosts.length === 0 ? (
+                                    <EmptyState
+                                        icon={<Bookmark className="h-7 w-7" />}
+                                        title="Bộ sưu tập chưa có bài viết"
+                                        description='Nhấn "Thêm bài viết" để thêm bài từ danh sách đã lưu.'
+                                    />
+                                ) : (
+                                    <div className="space-y-4">
+                                        {collectionPosts.map((postItem) => (
+                                            <Post
+                                                key={postItem._id || postItem.id}
+                                                post={postItem}
+                                                currentUser={currentUser}
+                                                onDelete={handleDeletePost}
+                                                hideSaveButton={true}
+                                                onRemoveFromCollection={handleRemoveFromCollection}
+                                            />
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+
+                        ) : (
+                            /* Màn hình chính: Danh sách bộ sưu tập */
+                            <div className="space-y-3">
+                                {/* Card: Tất cả bài viết */}
+                                <div
+                                    onClick={() => setActiveCollection('all')}
+                                    className="flex cursor-pointer items-center justify-between rounded-2xl border border-gray-200/80 bg-white p-4 hover:bg-gray-50 dark:border-white/10 dark:bg-[#18181b] dark:hover:bg-white/5 transition"
+                                >
+                                    <div className="flex items-center gap-3">
+                                        {(() => {
+                                            const thumb = savedPosts.find(p => p.media?.length > 0)?.media?.find(m => m.type === 'image')?.url
+                                                || savedPosts.find(p => p.media?.length > 0)?.media?.[0]?.url;
+                                            return thumb ? (
+                                                <img src={thumb} alt="" className="h-12 w-12 rounded-xl object-cover flex-shrink-0" />
+                                            ) : (
+                                                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-900/30">
+                                                    <Bookmark className="h-5 w-5 text-blue-500" />
+                                                </div>
+                                            );
+                                        })()}
+                                        <div>
+                                            <p className="text-sm font-bold text-gray-900 dark:text-white">Tất cả bài viết</p>
+                                            <p className="text-xs text-gray-500">{totalSavedCount} bài viết đã lưu</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Các bộ sưu tập người dùng tạo */}
+                                {collections.length === 0 ? (
+                                    <p className="text-center text-xs text-gray-400 py-4">Chưa có bộ sưu tập nào. Nhấn "Thêm bộ sưu tập" để tạo mới.</p>
+                                ) : (
+                                    collections.map((col) => {
+                                        // Tìm ảnh thumbnail từ collectionPosts hoặc từ savedPosts nếu đang load
+                                        const colThumb = col.previewImages?.[0] || null;
+                                        return (
+                                            <div
+                                                key={col._id}
+                                                className="flex cursor-pointer items-center justify-between rounded-2xl border border-gray-200/80 bg-white p-4 hover:bg-gray-50 dark:border-white/10 dark:bg-[#18181b] dark:hover:bg-white/5 transition"
+                                                onClick={() => {
+                                                    if (editingCollectionId === col._id || collectionMenuOpenId === col._id) return;
+                                                    setActiveCollection(col._id);
+                                                    loadCollectionPosts(col._id);
+                                                }}
+                                            >
+                                                <div className="flex items-center gap-3 min-w-0">
+                                                    {colThumb ? (
+                                                        <img src={colThumb} alt="" className="h-12 w-12 rounded-xl object-cover flex-shrink-0" />
+                                                    ) : (
+                                                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-purple-50 dark:bg-purple-900/30 flex-shrink-0">
+                                                            <Grid3x3 className="h-5 w-5 text-purple-500" />
+                                                        </div>
+                                                    )}
+                                                    {/* Inline edit tên */}
+                                                    {editingCollectionId === col._id ? (
+                                                        <div className="flex items-center gap-2 flex-1" onClick={e => e.stopPropagation()}>
+                                                            <input
+                                                                type="text"
+                                                                value={editingCollectionName}
+                                                                onChange={e => setEditingCollectionName(e.target.value)}
+                                                                onKeyDown={e => { if (e.key === 'Enter') handleRenameCollection(col._id); if (e.key === 'Escape') { setEditingCollectionId(null); } }}
+                                                                className="flex-1 rounded-xl border border-blue-400 px-3 py-1.5 text-sm outline-none dark:bg-[#232323] dark:text-white"
+                                                                autoFocus
+                                                            />
+                                                            <button onClick={() => handleRenameCollection(col._id)} className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 transition">Lưu</button>
+                                                            <button onClick={() => setEditingCollectionId(null)} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-gray-500 hover:bg-gray-50 dark:border-white/10 transition">Hủy</button>
+                                                        </div>
+                                                    ) : (
+                                                        <p className="text-sm font-bold text-gray-900 dark:text-white truncate">{col.name}</p>
+                                                    )}
+                                                </div>
+
+                                                {/* Nút ... dropdown */}
+                                                {editingCollectionId !== col._id && (
+                                                    <div className="relative flex-shrink-0 ml-2" onClick={e => e.stopPropagation()}>
+                                                        <button
+                                                            onClick={() => setCollectionMenuOpenId(collectionMenuOpenId === col._id ? null : col._id)}
+                                                            className="rounded-full p-1.5 text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10 transition"
+                                                        >
+                                                            <MoreHorizontal className="h-4 w-4" />
+                                                        </button>
+                                                        {collectionMenuOpenId === col._id && (
+                                                            <div className="absolute right-0 top-8 z-50 w-44 rounded-xl border border-gray-100 bg-white shadow-lg dark:border-white/10 dark:bg-[#232323]">
+                                                                <button
+                                                                    onClick={() => { setEditingCollectionId(col._id); setEditingCollectionName(col.name); setCollectionMenuOpenId(null); }}
+                                                                    className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-white/5 transition"
+                                                                >
+                                                                    <Edit3 className="h-4 w-4" />
+                                                                    Đổi tên
+                                                                </button>
+                                                                <button
+                                                                    onClick={() => { setConfirmDeleteCollectionId(col._id); setCollectionMenuOpenId(null); }}
+                                                                    className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition"
+                                                                >
+                                                                    <X className="h-4 w-4" />
+                                                                    Xóa bộ sưu tập
+                                                                </button>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })
+                                )}
+                            </div>
+                        )}
+                    </div>
                 ) : activeTab === 'liked' ? (
                     /* Liked Tab */
                     likedLoading && likedPosts.length === 0 ? (
@@ -1225,6 +1630,40 @@ export default function ProfilePage() {
                 }}
             />
         </div>
+
+        {/* Confirm xóa bộ sưu tập */}
+        {confirmDeleteCollectionId && (
+            <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" onClick={() => setConfirmDeleteCollectionId(null)}>
+                <div className="w-full max-w-sm rounded-3xl border border-gray-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#18181b]" onClick={e => e.stopPropagation()}>
+                    <div className="flex items-center gap-3 mb-4">
+                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-red-50 dark:bg-red-900/20">
+                            <X className="h-5 w-5 text-red-500" />
+                        </div>
+                        <div>
+                            <h3 className="text-sm font-bold text-gray-900 dark:text-white">Xóa bộ sưu tập</h3>
+                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                Bài viết trong bộ sưu tập sẽ không bị xóa, chỉ bộ sưu tập bị xóa.
+                            </p>
+                        </div>
+                    </div>
+                    <div className="flex justify-end gap-2">
+                        <button
+                            onClick={() => setConfirmDeleteCollectionId(null)}
+                            className="rounded-2xl px-4 py-2 text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/15 transition"
+                        >
+                            Hủy
+                        </button>
+                        <button
+                            onClick={() => { handleDeleteCollection(confirmDeleteCollectionId); setConfirmDeleteCollectionId(null); }}
+                            className="rounded-2xl px-4 py-2 text-xs font-bold bg-red-600 text-white hover:bg-red-700 transition"
+                        >
+                            Xóa
+                        </button>
+                    </div>
+                </div>
+            </div>
+        )}
+    </>
     );
 }
 

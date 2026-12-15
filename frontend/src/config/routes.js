@@ -3,6 +3,7 @@ export const routes = {
 
     login: '/dang-nhap',
     register: '/dang-ky',
+    forgetPassword: '/forget-password',
 
     dashboard: '/trang-chu',
 
@@ -35,4 +36,5 @@ export const routes = {
     admin_logs: '/admin/logs',
     admin_moderation: '/admin/moderation',
     admin_room_reports: '/admin/room-reports',
+    admin_roles: '/admin/roles',
 };

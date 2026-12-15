@@ -1,0 +1,99 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="AI Moderation Pipeline" id="slide5">
+    <mxGraphModel grid="0" pageWidth="1200" pageHeight="700">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+
+        <!-- TITLE -->
+        <mxCell id="title" value="HỆ THỐNG KIỂM DUYỆT NỘI DUNG AI 4 TẦNG" style="text;fontSize=20;fontStyle=1;fillColor=none;strokeColor=none;align=center;fontColor=#1e3a5f;" vertex="1" parent="1">
+          <mxGeometry x="100" y="20" width="1000" height="40" as="geometry"/>
+        </mxCell>
+
+        <!-- START: Người dùng đăng bài -->
+        <mxCell id="start" value="Người dùng&#xa;bấm Đăng bài" style="ellipse;fillColor=#1e3a5f;strokeColor=#1e3a5f;fontColor=#ffffff;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="510" y="80" width="140" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- ARROW start -> t1 -->
+        <mxCell style="edgeStyle=orthogonalEdgeStyle;strokeColor=#555;strokeWidth=2;endArrow=block;endFill=1;" edge="1" source="start" target="t1" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <!-- TẦNG 1 -->
+        <mxCell id="t1" value="TẦNG 1 — FAST RULE&#xa;(0ms · Đồng bộ)" style="rounded=1;fillColor=#1565C0;strokeColor=#0d47a1;fontColor=#ffffff;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="480" y="175" width="200" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="t1desc" value="Từ khóa cấm · pHash ảnh vi phạm · Hashtag blacklist" style="text;fontSize=11;align=center;fillColor=none;strokeColor=none;fontColor=#333;" vertex="1" parent="1">
+          <mxGeometry x="380" y="232" width="400" height="22" as="geometry"/>
+        </mxCell>
+
+        <!-- Vi phạm T1 -->
+        <mxCell id="d1" value="Vi phạm?" style="rhombus;fillColor=#fff3e0;strokeColor=#e65100;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="503" y="268" width="154" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell style="edgeStyle=orthogonalEdgeStyle;strokeColor=#555;strokeWidth=2;endArrow=block;endFill=1;" edge="1" source="t1" target="d1" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <!-- Reject T1 -->
+        <mxCell id="reject1" value="❌ Từ chối ngay&#xa;HTTP 400" style="rounded=1;fillColor=#b71c1c;strokeColor=#7f0000;fontColor=#ffffff;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="740" y="275" width="160" height="45" as="geometry"/>
+        </mxCell>
+        <mxCell value="Có" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#b71c1c;strokeWidth=2;endArrow=block;endFill=1;fontStyle=1;fontSize=11;fontColor=#b71c1c;" edge="1" source="d1" target="reject1" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <!-- TẦNG 2 -->
+        <mxCell id="t2" value="TẦNG 2 — LOCAL AI&#xa;(20–50ms · Đồng bộ)" style="rounded=1;fillColor=#1565C0;strokeColor=#0d47a1;fontColor=#ffffff;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="480" y="348" width="200" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2desc" value="nsfwjs phát hiện ảnh nhạy cảm · Tesseract OCR" style="text;fontSize=11;align=center;fillColor=none;strokeColor=none;fontColor=#333;" vertex="1" parent="1">
+          <mxGeometry x="380" y="405" width="400" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell value="Không" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#555;strokeWidth=2;endArrow=block;endFill=1;fontStyle=1;fontSize=11;" edge="1" source="d1" target="t2" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <!-- Lưu DB -->
+        <mxCell id="savedb" value="💾 Lưu DB: processing&#xa;→ Trả HTTP 201 ngay!" style="rounded=1;fillColor=#e8f5e9;strokeColor=#2e7d32;fontColor=#1b5e20;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="480" y="445" width="200" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell style="edgeStyle=orthogonalEdgeStyle;strokeColor=#555;strokeWidth=2;endArrow=block;endFill=1;" edge="1" source="t2" target="savedb" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <!-- TẦNG 3 -->
+        <mxCell id="t3" value="TẦNG 3 — GEMINI AI&#xa;(1–3s · Bất đồng bộ nền)" style="rounded=1;fillColor=#6a1b9a;strokeColor=#4a148c;fontColor=#ffffff;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="480" y="525" width="200" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="t3desc" value="Phân tích ngữ cảnh text + ảnh/video · Cross-check caption vs media" style="text;fontSize=11;align=center;fillColor=none;strokeColor=none;fontColor=#333;" vertex="1" parent="1">
+          <mxGeometry x="330" y="582" width="500" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell style="edgeStyle=orthogonalEdgeStyle;strokeColor=#555;strokeWidth=2;endArrow=block;endFill=1;dashed=1;" edge="1" source="savedb" target="t3" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <!-- Decision Engine -->
+        <mxCell id="de" value="DECISION ENGINE" style="rounded=1;fillColor=#37474f;strokeColor=#263238;fontColor=#ffffff;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="480" y="610" width="200" height="45" as="geometry"/>
+        </mxCell>
+        <mxCell style="edgeStyle=orthogonalEdgeStyle;strokeColor=#555;strokeWidth=2;endArrow=block;endFill=1;" edge="1" source="t3" target="de" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <!-- 3 kết quả -->
+        <mxCell id="r1" value="✅ ACTIVE&#xa;Lên Feed&#xa;(Risk &lt; 40%)" style="rounded=1;fillColor=#2e7d32;strokeColor=#1b5e20;fontColor=#ffffff;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="230" y="685" width="140" height="65" as="geometry"/>
+        </mxCell>
+        <mxCell id="r2" value="⏳ PENDING ADMIN&#xa;Chờ duyệt tay&#xa;(40% – 79%)" style="rounded=1;fillColor=#e65100;strokeColor=#bf360c;fontColor=#ffffff;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="510" y="685" width="140" height="65" as="geometry"/>
+        </mxCell>
+        <mxCell id="r3" value="🚫 HIDDEN&#xa;Ẩn bài viết&#xa;(Risk ≥ 80%)" style="rounded=1;fillColor=#b71c1c;strokeColor=#7f0000;fontColor=#ffffff;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="790" y="685" width="140" height="65" as="geometry"/>
+        </mxCell>
+
+        <mxCell value="&lt; 40%" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#2e7d32;strokeWidth=2;endArrow=block;endFill=1;fontStyle=1;fontSize=11;fontColor=#2e7d32;" edge="1" source="de" target="r1" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell value="40–79%" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#e65100;strokeWidth=2;endArrow=block;endFill=1;fontStyle=1;fontSize=11;fontColor=#e65100;" edge="1" source="de" target="r2" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell value="≥ 80%" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#b71c1c;strokeWidth=2;endArrow=block;endFill=1;fontStyle=1;fontSize=11;fontColor=#b71c1c;" edge="1" source="de" target="r3" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <!-- TẦNG 4 -->
+        <mxCell id="t4" value="TẦNG 4 — HUMAN REVIEW&#xa;Admin duyệt tay · Xử lý khiếu nại" style="rounded=1;fillColor=#0277bd;strokeColor=#01579b;fontColor=#ffffff;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="440" y="790" width="280" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell style="edgeStyle=orthogonalEdgeStyle;strokeColor=#0277bd;strokeWidth=2;endArrow=block;endFill=1;dashed=1;" edge="1" source="r2" target="t4" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <!-- Fail-safe note -->
+        <mxCell id="note" value="⚡ Fail-Safe: AI lỗi / timeout → Giữ processing → Retry → pending_admin&#xa;Không bao giờ tự động public khi hệ thống gặp lỗi" style="rounded=1;fillColor=#fff8e1;strokeColor=#f9a825;fontSize=12;fontStyle=2;align=center;" vertex="1" parent="1">
+          <mxGeometry x="300" y="860" width="560" height="50" as="geometry"/>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,58 +1,66 @@
 const express = require("express");
 const router = express.Router();
 const controller = require("../controllers/admin.controller");
+const roleController = require("../controllers/role.controller");
 const userMiddleware = require("../middlewares/user.middleware");
+
+const { requirePermission } = userMiddleware;
 
 // Require user authentication & admin role
 router.use(userMiddleware.requireUser);
 router.use(userMiddleware.requireAdmin);
 
-// 1. Overview Stats
-router.get("/stats", controller.getOverviewStats);
+// 0. Current Admin Permissions
+router.get("/my-permissions", roleController.getMyPermissions);
+
+// 1. Overview Stats & Analytics
+router.get("/stats", requirePermission("dashboard.view"), controller.getOverviewStats);
+router.get("/analytics/interactions", requirePermission("analytics.view"), controller.getInteractionAnalytics);
 
 // 2. Users Management
-router.get("/users", controller.getUsers);
-router.get("/users/:id", controller.getUserDetail);
-router.patch("/users/:id/status", controller.updateUserStatus);
-router.patch("/users/:id/role", controller.updateUserRole);
-router.delete("/users/:id", controller.softDeleteUser);
+router.get("/users", requirePermission("users.view"), controller.getUsers);
+router.get("/users/:id", requirePermission("users.view"), controller.getUserDetail);
+router.patch("/users/:id/status", requirePermission("users.lock"), controller.updateUserStatus);
+router.patch("/users/:id/role", requirePermission("users.role"), controller.updateUserRole);
+router.patch("/users/:id/assign-role", requirePermission("roles.manage"), roleController.assignUserRole);
+router.delete("/users/:id", requirePermission("users.delete"), controller.softDeleteUser);
 
 // 3. Posts Management
-router.get("/posts", controller.getPosts);
-router.get("/posts/:id/comments", controller.getPostCommentsForAdmin);
-router.get("/posts/:id/likes", controller.getPostLikesForAdmin);
-router.patch("/posts/:id/status", controller.updatePostStatus);
-router.delete("/posts/:id", controller.softDeletePost);
-
+router.get("/posts", requirePermission("posts.view"), controller.getPosts);
+router.get("/posts/:id/comments", requirePermission("posts.view"), controller.getPostCommentsForAdmin);
+router.get("/posts/:id/likes", requirePermission("posts.view"), controller.getPostLikesForAdmin);
+router.patch("/posts/:id/status", requirePermission("posts.hide"), controller.updatePostStatus);
+router.delete("/posts/:id", requirePermission("posts.delete"), controller.softDeletePost);
 
 // 4. Comments Management
-router.get("/comments", controller.getComments);
-router.patch("/comments/:id/status", controller.updateCommentStatus);
-router.delete("/comments/:id", controller.deleteComment);
-
+router.get("/comments", requirePermission("comments.view"), controller.getComments);
+router.patch("/comments/:id/status", requirePermission("comments.hide"), controller.updateCommentStatus);
+router.delete("/comments/:id", requirePermission("comments.delete"), controller.deleteComment);
 
 // 5. Reports & AI Moderation
-router.get("/reports", controller.getReports);
-router.post("/reports/:id/analyze-ai", controller.analyzeReportWithAI);
-router.patch("/reports/:id/resolve", controller.resolveReport);
+router.get("/reports", requirePermission("moderation.view"), controller.getReports);
+router.post("/reports/:id/analyze-ai", requirePermission("moderation.resolve"), controller.analyzeReportWithAI);
+router.patch("/reports/:id/resolve", requirePermission("moderation.resolve"), controller.resolveReport);
 
 // 6. Group Chat Management & Room Reports
-router.get("/room-reports", controller.getRoomReports);
-router.patch("/room-reports/:id/resolve", controller.resolveRoomReport);
-router.get("/rooms", controller.getGroupRooms);
-router.patch("/rooms/:id/status", controller.updateRoomStatus);
+router.get("/room-reports", requirePermission("room_reports.view"), controller.getRoomReports);
+router.patch("/room-reports/:id/resolve", requirePermission("room_reports.resolve"), controller.resolveRoomReport);
+router.get("/rooms", requirePermission("room_reports.view"), controller.getGroupRooms);
+router.patch("/rooms/:id/status", requirePermission("room_reports.resolve"), controller.updateRoomStatus);
 
 // 7. Hashtags & Blacklist
-router.get("/hashtags", controller.getHashtags);
-router.get("/hashtags/:tag/posts", controller.getHashtagPosts);
-router.post("/hashtags/blacklist", controller.addBlacklistHashtag);
-router.delete("/hashtags/blacklist/:id", controller.deleteBlacklistHashtag);
+router.get("/hashtags", requirePermission("hashtags.view"), controller.getHashtags);
+router.get("/hashtags/:tag/posts", requirePermission("hashtags.view"), controller.getHashtagPosts);
+router.post("/hashtags/blacklist", requirePermission("hashtags.manage"), controller.addBlacklistHashtag);
+router.delete("/hashtags/blacklist/:id", requirePermission("hashtags.manage"), controller.deleteBlacklistHashtag);
 
+// 8. System Activity Logs
+router.get("/activity-logs", requirePermission("logs.view"), controller.getActivityLogs);
 
-// 8. Interaction Analytics
-router.get("/analytics/interactions", controller.getInteractionAnalytics);
-
-// 10. System Activity Logs
-router.get("/activity-logs", controller.getActivityLogs);
+// 9. RBAC Roles & Permission Matrix
+router.get("/roles", requirePermission("roles.view"), roleController.getRoles);
+router.post("/roles", requirePermission("roles.manage"), roleController.createRole);
+router.patch("/roles/:id", requirePermission("roles.manage"), roleController.updateRole);
+router.delete("/roles/:id", requirePermission("roles.manage"), roleController.deleteRole);
 
 module.exports = router;

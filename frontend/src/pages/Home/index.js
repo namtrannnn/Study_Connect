@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { Eye, EyeOff, Loader2, Mail, User as UserIcon, Sun, Moon } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Mail, User as UserIcon, Sun, Moon, ArrowLeft, KeyRound, Lock, CheckCircle2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -38,6 +38,58 @@ const registerSchema = yup.object({
         .required('Vui lòng xác nhận mật khẩu'),
 });
 
+// Component nhập mật khẩu mới (tách riêng để dùng useState nội bộ)
+function ResetPasswordForm({ loading, onSubmit }) {
+    const [newPw, setNewPw] = useState('');
+    const [confirmPw, setConfirmPw] = useState('');
+    const [showNew, setShowNew] = useState(false);
+    const [showConfirm, setShowConfirm] = useState(false);
+
+    return (
+        <div className="space-y-5">
+            <div className="text-center">
+                <div className="flex justify-center mb-3">
+                    <div className="w-12 h-12 rounded-full bg-orange-100 dark:bg-orange-500/15 flex items-center justify-center">
+                        <Lock className="text-orange-500" size={24} />
+                    </div>
+                </div>
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white">Mật khẩu mới</h2>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Đặt mật khẩu mới cho tài khoản</p>
+            </div>
+            <div>
+                <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Mật khẩu mới</label>
+                <div className="relative flex items-center">
+                    <input type={showNew ? 'text' : 'password'} value={newPw} onChange={(e) => setNewPw(e.target.value)}
+                        placeholder="Ít nhất 6 ký tự" disabled={loading}
+                        className="w-full h-11 px-4 pr-10 rounded-xl bg-gray-50 dark:bg-[#18191a] border border-gray-200 dark:border-white/10 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500/50 transition-all" />
+                    <button type="button" onClick={() => setShowNew(!showNew)} className="absolute right-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+                        {showNew ? <EyeOff size={18} /> : <Eye size={18} />}
+                    </button>
+                </div>
+            </div>
+            <div>
+                <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Xác nhận mật khẩu</label>
+                <div className="relative flex items-center">
+                    <input type={showConfirm ? 'text' : 'password'} value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)}
+                        placeholder="Nhập lại mật khẩu" disabled={loading}
+                        className="w-full h-11 px-4 pr-10 rounded-xl bg-gray-50 dark:bg-[#18191a] border border-gray-200 dark:border-white/10 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500/50 transition-all" />
+                    <button type="button" onClick={() => setShowConfirm(!showConfirm)} className="absolute right-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+                        {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
+                    </button>
+                </div>
+                {confirmPw && newPw !== confirmPw && (
+                    <p className="text-xs text-red-500 mt-1">Mật khẩu không khớp</p>
+                )}
+            </div>
+            <button type="button" disabled={loading || !newPw || !confirmPw}
+                onClick={() => onSubmit(newPw, confirmPw)}
+                className="w-full h-11 bg-gray-100 hover:bg-gray-200 text-gray-900 dark:bg-blue-600 dark:hover:bg-blue-700 dark:text-white font-semibold rounded-xl border border-gray-300 dark:border-transparent shadow-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-70">
+                {loading ? <Loader2 size={18} className="animate-spin" /> : 'Đổi mật khẩu'}
+            </button>
+        </div>
+    );
+}
+
 const Home = () => {
     const navigate = useNavigate();
     const dispatch = useDispatch();
@@ -57,9 +109,16 @@ const Home = () => {
         dispatch(TOGGLE_THEME(newTheme));
     };
 
-    // Chế độ auth: 'login' hoặc 'register'
+    // Chế độ auth: 'login' | 'register' | 'forget' | 'otp' | 'reset' | 'done'
     const [authMode, setAuthMode] = useState('login');
     const [loading, setLoading] = useState(false);
+
+    // Forget password state
+    const [forgetEmail, setForgetEmail] = useState('');
+    const [forgetToken, setForgetToken] = useState('');
+    const [otp, setOtp] = useState('');
+    const otpRefs = useRef([]);
+    const otpValueRef = useRef(['', '', '', '', '', '']);
 
     // Ẩn / hiện mật khẩu
     const [showLoginPassword, setShowLoginPassword] = useState(false);
@@ -136,6 +195,75 @@ const Home = () => {
         }
     };
 
+    // Xử lý Quên mật khẩu - Bước 1: gửi OTP
+    const onSendOtp = async (e) => {
+        e.preventDefault();
+        if (!forgetEmail.trim()) return toast.warn('Vui lòng nhập email');
+        setLoading(true);
+        try {
+            const res = await UserService.forgetPassword(forgetEmail.trim().toLowerCase());
+            if (res?.code === 200) {
+                toast.success(res.message);
+                setOtp('');
+                setAuthMode('otp');
+            } else {
+                toast.error(res?.message || 'Email không tồn tại');
+            }
+        } catch {
+            toast.error('Có lỗi xảy ra, thử lại sau');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Xử lý Quên mật khẩu - Bước 2: xác thực OTP
+    const onVerifyOtp = async (e) => {
+        e.preventDefault();
+        if (otp.length < 6) return toast.warn('Vui lòng nhập đủ 6 chữ số');
+        setLoading(true);
+        try {
+            const res = await UserService.verifyOtp(forgetEmail.trim().toLowerCase(), otp);
+            if (res?.code === 200) {
+                toast.success(res.message);
+                setForgetToken(res.token);
+                setAuthMode('reset');
+            } else {
+                toast.error(res?.message || 'Mã OTP không hợp lệ');
+                setOtp('');
+            }
+        } catch {
+            toast.error('Có lỗi xảy ra, thử lại sau');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Xử lý Quên mật khẩu - Bước 3: đặt mật khẩu mới
+    const onResetPassword = async (newPw, confirmPw) => {
+        if (newPw.length < 6) return toast.warn('Mật khẩu ít nhất 6 ký tự');
+        if (newPw !== confirmPw) return toast.warn('Mật khẩu xác nhận không khớp');
+        setLoading(true);
+        try {
+            const res = await UserService.resetPassword(newPw, forgetToken);
+            if (res?.code === 200) {
+                toast.success('Đổi mật khẩu thành công!');
+                setAuthMode('done');
+            } else {
+                toast.error(res?.message || 'Đổi mật khẩu thất bại');
+            }
+        } catch {
+            toast.error('Có lỗi xảy ra, thử lại sau');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // OTP input handler - 1 input duy nhất
+    const handleOtpChange = (e) => {
+        const val = e.target.value.replace(/\D/g, '').slice(0, 6);
+        setOtp(val);
+    };
+
     // Xử lý Đăng nhập bằng Google
     const handleGoogleLogin = useGoogleLogin({
         onSuccess: async (tokenResponse) => {
@@ -201,7 +329,8 @@ const Home = () => {
                 {/* Phần bên trái: Form Đăng nhập / Đăng ký trực tiếp */}
                 <div className="w-full lg:w-[48%] xl:w-[42%] flex flex-col items-center justify-center px-4 sm:px-8 lg:pl-12 xl:pl-16 z-20 pt-24 pb-12">
                     <div className="w-full max-w-[430px] bg-white/95 dark:bg-[#242526]/95 backdrop-blur-md rounded-3xl shadow-2xl border border-gray-100 dark:border-white/10 p-6 sm:p-8 transition-all duration-300">
-                        {/* Tiêu đề & chuyển đổi Tab */}
+                        {/* Tiêu đề & chuyển đổi Tab — ẩn khi đang ở flow quên mật khẩu */}
+                        {!['forget', 'otp', 'reset', 'done'].includes(authMode) && (
                         <div className="flex items-center justify-between border-b border-gray-200 dark:border-white/10 pb-4 mb-5">
                             <div className="flex gap-x-2 bg-gray-100 dark:bg-[#18191a] p-1.5 rounded-2xl w-full">
                                 <button
@@ -228,9 +357,10 @@ const Home = () => {
                                 </button>
                             </div>
                         </div>
+                        )}
 
                         {/* ================= FORM ĐĂNG NHẬP ================= */}
-                        {authMode === 'login' ? (
+                        {authMode === 'login' && (
                             <form onSubmit={handleLoginSubmit(onLogin)} className="space-y-4">
                                 <div className="text-left">
                                     <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
@@ -267,12 +397,13 @@ const Home = () => {
                                         <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
                                             Mật khẩu
                                         </label>
-                                        <Link
-                                            to="/forget-password"
+                                        <button
+                                            type="button"
+                                            onClick={() => { setForgetEmail(''); setAuthMode('forget'); }}
                                             className="text-xs text-orange-500 hover:underline"
                                         >
                                             Quên mật khẩu?
-                                        </Link>
+                                        </button>
                                     </div>
                                     <div className="relative flex items-center">
                                         <input
@@ -341,8 +472,10 @@ const Home = () => {
                                     </button>
                                 </p>
                             </form>
-                        ) : (
-                            /* ================= FORM ĐĂNG KÝ ================= */
+                        )}
+
+                        {/* ================= FORM ĐĂNG KÝ ================= */}
+                        {authMode === 'register' && (
                             <form onSubmit={handleRegisterSubmit(onRegister)} className="space-y-3 sm:space-y-3.5">
                                 <div className="text-left">
                                     <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
@@ -491,6 +624,118 @@ const Home = () => {
                                     </button>
                                 </p>
                             </form>
+                        )}
+
+                        {/* ================= QUÊN MẬT KHẨU - BƯỚC 1: NHẬP EMAIL ================= */}
+                        {authMode === 'forget' && (
+                            <form onSubmit={onSendOtp} className="space-y-5">
+                                <div className="text-center">
+                                    <div className="flex justify-center mb-3">
+                                        <div className="w-12 h-12 rounded-full bg-orange-100 dark:bg-orange-500/15 flex items-center justify-center">
+                                            <Mail className="text-orange-500" size={24} />
+                                        </div>
+                                    </div>
+                                    <h2 className="text-xl font-bold text-gray-900 dark:text-white">Quên mật khẩu</h2>
+                                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Nhập email để nhận mã OTP đặt lại mật khẩu</p>
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Email</label>
+                                    <div className="relative flex items-center">
+                                        <input
+                                            type="email"
+                                            value={forgetEmail}
+                                            onChange={(e) => setForgetEmail(e.target.value)}
+                                            placeholder="namtran@gmail.com"
+                                            disabled={loading}
+                                            className="w-full h-11 px-4 pr-10 rounded-xl bg-gray-50 dark:bg-[#18191a] border border-gray-200 dark:border-white/10 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500/50 transition-all"
+                                        />
+                                        <Mail size={18} className="absolute right-3 text-gray-400" />
+                                    </div>
+                                </div>
+                                <button type="submit" disabled={loading}
+                                    className="w-full h-11 bg-gray-100 hover:bg-gray-200 text-gray-900 dark:bg-blue-600 dark:hover:bg-blue-700 dark:text-white font-semibold rounded-xl border border-gray-300 dark:border-transparent shadow-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-70">
+                                    {loading ? <Loader2 size={18} className="animate-spin" /> : 'Gửi mã OTP'}
+                                </button>
+                                <button type="button" onClick={() => { setAuthMode('login'); setForgetEmail(''); }}
+                                    className="w-full flex items-center justify-center gap-1.5 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-white transition">
+                                    <ArrowLeft size={15} /> Quay lại đăng nhập
+                                </button>
+                            </form>
+                        )}
+
+                        {/* ================= QUÊN MẬT KHẨU - BƯỚC 2: NHẬP OTP ================= */}
+                        {authMode === 'otp' && (
+                            <form onSubmit={onVerifyOtp} className="space-y-5">
+                                <div className="text-center">
+                                    <div className="flex justify-center mb-3">
+                                        <div className="w-12 h-12 rounded-full bg-orange-100 dark:bg-orange-500/15 flex items-center justify-center">
+                                            <KeyRound className="text-orange-500" size={24} />
+                                        </div>
+                                    </div>
+                                    <h2 className="text-xl font-bold text-gray-900 dark:text-white">Nhập mã OTP</h2>
+                                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                        Mã 6 chữ số đã gửi đến <span className="font-semibold text-gray-700 dark:text-gray-200">{forgetEmail}</span>
+                                    </p>
+                                    <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Mã có hiệu lực trong 3 phút</p>
+                                </div>
+                                {/* 6 ô hiển thị giả + 1 input thật ẩn phía sau */}
+                                <div className="relative flex justify-center gap-2">
+                                    {Array.from({ length: 6 }).map((_, idx) => (
+                                        <div
+                                            key={idx}
+                                            className={`w-10 h-11 flex items-center justify-center text-lg font-bold rounded-xl border-2 transition select-none
+                                                ${otp.length === idx ? 'border-blue-500 ring-2 ring-blue-500/25' : 'border-gray-200 dark:border-white/15'}
+                                                bg-gray-50 dark:bg-[#18191a] text-gray-900 dark:text-white`}
+                                        >
+                                            {otp[idx] || ''}
+                                        </div>
+                                    ))}
+                                    <input
+                                        ref={(el) => (otpRefs.current[0] = el)}
+                                        type="text"
+                                        inputMode="numeric"
+                                        autoComplete="one-time-code"
+                                        value={otp}
+                                        onChange={handleOtpChange}
+                                        disabled={loading}
+                                        maxLength={6}
+                                        className="absolute inset-0 w-full h-full opacity-0 cursor-text"
+                                        autoFocus
+                                    />
+                                </div>
+                                <button type="submit" disabled={loading || otp.length < 6}
+                                    className="w-full h-11 bg-gray-100 hover:bg-gray-200 text-gray-900 dark:bg-blue-600 dark:hover:bg-blue-700 dark:text-white font-semibold rounded-xl border border-gray-300 dark:border-transparent shadow-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-70">
+                                    {loading ? <Loader2 size={18} className="animate-spin" /> : 'Xác nhận OTP'}
+                                </button>
+                                <button type="button" onClick={() => setAuthMode('forget')}
+                                    className="w-full flex items-center justify-center gap-1.5 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-white transition">
+                                    <ArrowLeft size={15} /> Nhập lại email
+                                </button>
+                            </form>
+                        )}
+
+                        {/* ================= QUÊN MẬT KHẨU - BƯỚC 3: MẬT KHẨU MỚI ================= */}
+                        {authMode === 'reset' && (
+                            <ResetPasswordForm loading={loading} onSubmit={onResetPassword} />
+                        )}
+
+                        {/* ================= QUÊN MẬT KHẨU - BƯỚC 4: THÀNH CÔNG ================= */}
+                        {authMode === 'done' && (
+                            <div className="text-center space-y-5 py-4">
+                                <div className="flex justify-center">
+                                    <div className="w-16 h-16 rounded-full bg-green-100 dark:bg-green-500/15 flex items-center justify-center">
+                                        <CheckCircle2 className="text-green-500" size={36} />
+                                    </div>
+                                </div>
+                                <div>
+                                    <h2 className="text-xl font-bold text-gray-900 dark:text-white">Thành công!</h2>
+                                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Mật khẩu đã được đổi. Đăng nhập lại ngay.</p>
+                                </div>
+                                <button type="button" onClick={() => { setAuthMode('login'); setForgetEmail(''); setForgetToken(''); }}
+                                    className="w-full h-11 bg-gray-100 hover:bg-gray-200 text-gray-900 dark:bg-blue-600 dark:hover:bg-blue-700 dark:text-white font-semibold rounded-xl border border-gray-300 dark:border-transparent shadow-sm transition-all active:scale-[0.98]">
+                                    Về trang Đăng nhập
+                                </button>
+                            </div>
                         )}
                     </div>
                 </div>

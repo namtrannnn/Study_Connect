@@ -574,6 +574,8 @@ export default function Post({
     onDelete,
     onSave,
     onPinChange,
+    hideSaveButton = false,
+    onRemoveFromCollection,
 }) {
     const [isLiked, setIsLiked] = useState(!!post?.isLiked);
     const [isSaved, setIsSaved] = useState(!!post?.isSaved);
@@ -1058,13 +1060,15 @@ export default function Post({
                                 </>
                             ) : (
                                 <>
-                                    <DropdownMenuItem
-                                        onClick={handleSavePost}
-                                        className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-white/10"
-                                    >
-                                        <Bookmark className={`h-4 w-4 ${isSaved ? 'fill-current text-primary' : ''}`} />
-                                        {isSaved ? 'Bỏ lưu bài viết' : 'Lưu bài viết'}
-                                    </DropdownMenuItem>
+                                    {!hideSaveButton && (
+                                        <DropdownMenuItem
+                                            onClick={handleSavePost}
+                                            className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-white/10"
+                                        >
+                                            <Bookmark className={`h-4 w-4 ${isSaved ? 'fill-current text-primary' : ''}`} />
+                                            {isSaved ? 'Bỏ lưu bài viết' : 'Lưu bài viết'}
+                                        </DropdownMenuItem>
+                                    )}
 
                                     <DropdownMenuItem
                                         onClick={handleCopyLink}
@@ -1175,18 +1179,33 @@ export default function Post({
                         </button>
                     </div>
 
-                    <button
-                        type="button"
-                        onClick={handleSavePost}
-                        className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition ${
-                            isSaved
-                                ? 'bg-blue-50 text-primary dark:bg-primary/20 dark:text-blue-300'
-                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-white/10 dark:text-gray-200 dark:hover:bg-white/15'
-                        }`}
-                        aria-label="Save"
-                    >
-                        <Bookmark className={`h-4 w-4 ${isSaved ? 'fill-current' : ''}`} />
-                    </button>
+                    {hideSaveButton ? (
+                        /* Khi ở trong bộ sưu tập: hiển thị nút xóa khỏi bộ sưu tập */
+                        onRemoveFromCollection && (
+                            <button
+                                type="button"
+                                onClick={() => onRemoveFromCollection(post?._id || post?.id)}
+                                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-red-50 px-3 text-xs font-semibold text-red-500 hover:bg-red-100 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/30 transition"
+                                aria-label="Remove from collection"
+                            >
+                                <Bookmark className="h-3.5 w-3.5 fill-current" />
+                                Xóa khỏi bộ sưu tập
+                            </button>
+                        )
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={handleSavePost}
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition ${
+                                isSaved
+                                    ? 'bg-blue-50 text-primary dark:bg-primary/20 dark:text-blue-300'
+                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-white/10 dark:text-gray-200 dark:hover:bg-white/15'
+                            }`}
+                            aria-label="Save"
+                        >
+                            <Bookmark className={`h-4 w-4 ${isSaved ? 'fill-current' : ''}`} />
+                        </button>
+                    )}
                 </div>
             </div>
 

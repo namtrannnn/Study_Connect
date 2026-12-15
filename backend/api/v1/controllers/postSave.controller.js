@@ -7,17 +7,17 @@ exports.getSavedOverview = async (req, res) => {
   try {
     const userId = req.user.id;
 
-    // Lấy 4 ảnh preview cho All posts
-    const allSaves = await PostSave.find({ user: userId })
+    // Lấy 4 ảnh preview cho All posts — chỉ bản ghi collection: null
+    const allSaves = await PostSave.find({ user: userId, collection: null })
       .populate("post", "media")
       .sort({ createdAt: -1 })
       .limit(4)
       .lean();
 
-    const allCount = await PostSave.countDocuments({ user: userId });
+    const allCount = await PostSave.countDocuments({ user: userId, collection: null });
 
     const allPreviewImages = allSaves
-      .map((item) => item.post?.media?.[0]?.url)
+      .map((item) => item.post?.media?.find(m => m.type === 'image')?.url || item.post?.media?.[0]?.url)
       .filter(Boolean);
 
     // Lấy collections của user
@@ -110,10 +110,19 @@ exports.toggleSavePost = async (req, res, next) => {
     const existing = await PostSave.findOne({
       post: postId,
       user: userId,
+      collection: null,
     });
 
     if (existing) {
+      // Xóa bản ghi collection: null (All posts)
       await existing.deleteOne();
+
+      // Xóa luôn tất cả bản ghi trong các collection khác
+      await PostSave.deleteMany({
+        post: postId,
+        user: userId,
+        collection: { $ne: null },
+      });
 
       await Post.findByIdAndUpdate(postId, {
         $inc: { savesCount: -1 },
@@ -171,14 +180,14 @@ exports.getPostsByCollection = async (req, res) => {
         path: "post",
         populate: {
           path: "author",
-          select: "username avatar",
+          select: "fullName username avatar isVerified",
         },
       })
       .sort({ createdAt: -1 })
       .lean();
 
     // lấy ra post thôi
-    const posts = saves.map((item) => item.post);
+    const posts = saves.map((item) => ({ ...item.post, isSaved: true }));
 
     return res.json({
       success: true,
@@ -205,7 +214,9 @@ exports.getAllSavedPosts = async (req, res) => {
     const limit = Math.min(Number(req.query.limit) || 10, 20);
     const cursor = req.query.cursor;
 
-    const filter = { user: userId };
+    // Chỉ lấy bản ghi collection: null (bài lưu từ feed)
+    // Tránh hiện trùng bài đã được thêm vào bộ sưu tập
+    const filter = { user: userId, collection: null };
     if (cursor) {
       filter.createdAt = { $lt: new Date(cursor) };
     }
@@ -227,11 +238,14 @@ exports.getAllSavedPosts = async (req, res) => {
       return { ...p, isSaved: true };
     }).filter(Boolean);
 
+    const total = await PostSave.countDocuments({ user: userId, collection: null });
+
     return res.json({
       success: true,
       data: { posts },
       nextCursor: items.length > 0 ? items[items.length - 1].createdAt : null,
       hasMore,
+      total,
     });
   } catch (err) {
     console.error(err);
@@ -244,14 +258,35 @@ exports.getMyCollections = async (req, res) => {
     const userId = req.user.id;
 
     const collections = await Collection.find({ user: userId })
-      .sort({
-        createdAt: -1,
-      })
+      .sort({ createdAt: -1 })
       .lean();
+
+    // Lấy ảnh preview cho mỗi collection
+    const collectionsWithPreview = await Promise.all(
+      collections.map(async (col) => {
+        // Lấy tất cả bài trong collection, duyệt từng bài để tìm bài có ảnh
+        const saves = await PostSave.find({ user: userId, collection: col._id })
+          .populate("post", "media")
+          .sort({ createdAt: 1 }) // lấy bài đầu tiên được thêm vào
+          .lean();
+
+        // Tìm ảnh đầu tiên có thể hiển thị trong toàn bộ collection
+        let previewImage = null;
+        for (const s of saves) {
+          const img = s.post?.media?.find(m => m.type === 'image')?.url || s.post?.media?.[0]?.url;
+          if (img) {
+            previewImage = img;
+            break;
+          }
+        }
+
+        return { ...col, previewImages: previewImage ? [previewImage] : [] };
+      })
+    );
 
     return res.json({
       success: true,
-      data: collections,
+      data: collectionsWithPreview,
     });
   } catch (err) {
     console.error(err);
@@ -259,6 +294,33 @@ exports.getMyCollections = async (req, res) => {
       success: false,
       message: "Server error",
     });
+  }
+};
+
+exports.renameCollection = async (req, res) => {
+  try {
+    const userId = req.user.id || req.user._id;
+    const { collectionId } = req.params;
+    const { name } = req.body;
+
+    if (!name?.trim()) {
+      return res.status(400).json({ success: false, message: "Tên không được để trống" });
+    }
+
+    const collection = await Collection.findOneAndUpdate(
+      { _id: collectionId, user: userId },
+      { name: name.trim() },
+      { new: true }
+    );
+
+    if (!collection) {
+      return res.status(404).json({ success: false, message: "Collection không tồn tại" });
+    }
+
+    return res.json({ success: true, data: collection });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ success: false, message: "Server error" });
   }
 };
 
@@ -318,6 +380,58 @@ exports.deleteCollection = async (req, res) => {
       success: false,
       message: "Server error",
     });
+  }
+};
+
+exports.addPostToCollection = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { postId } = req.params;
+    const { collectionId } = req.body;
+
+    if (!collectionId) {
+      return res.status(400).json({ success: false, message: "collectionId là bắt buộc" });
+    }
+
+    const collection = await Collection.findOne({ _id: collectionId, user: userId });
+    if (!collection) {
+      return res.status(404).json({ success: false, message: "Collection không tồn tại" });
+    }
+
+    // Kiểm tra bài đã lưu chưa
+    const existing = await PostSave.findOne({ post: postId, user: userId });
+    if (!existing) {
+      return res.status(400).json({ success: false, message: "Bài viết chưa được lưu" });
+    }
+
+    // Kiểm tra bài đã có trong collection này chưa
+    const alreadyIn = await PostSave.findOne({ post: postId, user: userId, collection: collectionId });
+    if (alreadyIn) {
+      return res.status(400).json({ success: false, message: "Bài viết đã có trong bộ sưu tập này" });
+    }
+
+    // Tạo thêm 1 bản ghi postsave với collection
+    await PostSave.create({ post: postId, user: userId, collection: collectionId });
+
+    return res.json({ success: true, message: "Đã thêm bài vào bộ sưu tập" });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+exports.removePostFromCollection = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { postId } = req.params;
+    const { collectionId } = req.body;
+
+    await PostSave.deleteOne({ post: postId, user: userId, collection: collectionId });
+
+    return res.json({ success: true, message: "Đã xóa bài khỏi bộ sưu tập" });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ success: false, message: "Server error" });
   }
 };
 

@@ -6,7 +6,7 @@ const forgetPasswordSchema = new mongoose.Schema(
     email: String,
     otp: {
       type: String,
-      default: generate.generateNumber(6),
+      default: () => generate.generateNumber(6),
     },
     expireAt: {
       type: Date,

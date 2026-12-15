@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { getAdminComments, updateCommentStatus, deleteAdminComment, updatePostStatus, softDeleteAdminPost } from '../../../services/adminServices';
-import { useAdminTheme } from '../../../layout/Admin/index.jsx';
+import { useAdminTheme, useAdminPermissions } from '../../../layout/Admin/index.jsx';
 import useDebounce from '../../../hooks/useDebounce';
 import ConfirmModal from '../../../components/ConfirmModal';
 import AdminPostDetailModal from '../../../components/AdminPostDetailModal';
@@ -36,6 +36,9 @@ import AdminSelect from '../../../components/AdminSelect';
 
 function CommentsAdmin() {
     const { isDark } = useAdminTheme();
+    const { isSuperAdmin, hasPermission } = useAdminPermissions();
+    const canHideComment = isSuperAdmin || hasPermission('comments.hide');
+    const canDeleteComment = isSuperAdmin || hasPermission('comments.delete');
     const [loading, setLoading] = useState(true);
     const [comments, setComments] = useState([]);
     const [pagination, setPagination] = useState({ page: 1, limit: 10, totalPages: 1, total: 0 });
@@ -438,16 +441,18 @@ function CommentsAdmin() {
 
                                             <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()}>
                                                 <div className="flex items-center justify-end gap-1.5">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleToggleStatus(c)}
-                                                        className={`flex h-8 w-8 items-center justify-center rounded-xl transition ${
-                                                            isHidden ? 'bg-amber-500/10 text-amber-500' : 'bg-slate-500/10 text-slate-400'
-                                                        }`}
-                                                        title={isHidden ? 'Hiện bình luận' : 'Ẩn bình luận'}
-                                                    >
-                                                        <EyeOff className="h-4 w-4" />
-                                                    </button>
+                                                    {canHideComment && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleToggleStatus(c)}
+                                                            className={`flex h-8 w-8 items-center justify-center rounded-xl transition ${
+                                                                isHidden ? 'bg-amber-500/10 text-amber-500' : 'bg-slate-500/10 text-slate-400'
+                                                            }`}
+                                                            title={isHidden ? 'Hiện bình luận' : 'Ẩn bình luận'}
+                                                        >
+                                                            <EyeOff className="h-4 w-4" />
+                                                        </button>
+                                                    )}
 
                                                     <button
                                                         type="button"
@@ -458,15 +463,17 @@ function CommentsAdmin() {
                                                         <Eye className="h-4 w-4" />
                                                     </button>
 
-                                                    <button
-                                                        type="button"
-                                                        disabled={isProcessing}
-                                                        onClick={() => handleDelete(c)}
-                                                        className="flex h-8 w-8 items-center justify-center rounded-xl bg-red-500/10 text-red-500 transition hover:bg-red-500/20 disabled:opacity-50"
-                                                        title="Xóa bình luận vi phạm"
-                                                    >
-                                                        {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-                                                    </button>
+                                                    {canDeleteComment && (
+                                                        <button
+                                                            type="button"
+                                                            disabled={isProcessing}
+                                                            onClick={() => handleDelete(c)}
+                                                            className="flex h-8 w-8 items-center justify-center rounded-xl bg-red-500/10 text-red-500 transition hover:bg-red-500/20 disabled:opacity-50"
+                                                            title="Xóa bình luận vi phạm"
+                                                        >
+                                                            {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                                                        </button>
+                                                    )}
                                                 </div>
                                             </td>
                                         </tr>
@@ -725,22 +732,26 @@ function CommentsAdmin() {
                                                     )}
                                                 </div>
                                                 <div className="flex items-center gap-2">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleToggleStatus(reply)}
-                                                        className={`text-[10px] font-bold px-2 py-0.5 rounded transition ${
-                                                            reply.status === 'hidden' ? 'text-amber-500 bg-amber-500/10' : 'text-gray-400 hover:text-amber-400'
-                                                        }`}
-                                                    >
-                                                        {reply.status === 'hidden' ? 'Hiện' : 'Ẩn'}
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleDelete(reply)}
-                                                        className="text-[10px] font-bold text-rose-500 px-2 py-0.5 rounded hover:bg-rose-500/10 transition"
-                                                    >
-                                                        Xóa
-                                                    </button>
+                                                    {canHideComment && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleToggleStatus(reply)}
+                                                            className={`text-[10px] font-bold px-2 py-0.5 rounded transition ${
+                                                                reply.status === 'hidden' ? 'text-amber-500 bg-amber-500/10' : 'text-gray-400 hover:text-amber-400'
+                                                            }`}
+                                                        >
+                                                            {reply.status === 'hidden' ? 'Hiện' : 'Ẩn'}
+                                                        </button>
+                                                    )}
+                                                    {canDeleteComment && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleDelete(reply)}
+                                                            className="text-[10px] font-bold text-rose-500 px-2 py-0.5 rounded hover:bg-rose-500/10 transition"
+                                                        >
+                                                            Xóa
+                                                        </button>
+                                                    )}
                                                 </div>
                                             </div>
                                             <p className={`text-xs font-medium ${isDark ? 'text-gray-300' : 'text-slate-700'}`}>{reply.content}</p>
@@ -799,28 +810,34 @@ function CommentsAdmin() {
                         </div>
 
                         {/* Actions */}
-                        <div className={`flex items-center justify-end gap-2 border-t pt-4 ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
-                            <button
-                                type="button"
-                                onClick={() => handleToggleStatus(selectedCommentDetail)}
-                                className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
-                                    selectedCommentDetail.status === 'hidden'
-                                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20'
-                                        : 'border-amber-500/30 bg-amber-500/10 text-amber-500 hover:bg-amber-500/20'
-                                }`}
-                            >
-                                <EyeOff className="h-4 w-4" />
-                                {selectedCommentDetail.status === 'hidden' ? 'Hiện bình luận' : 'Ẩn bình luận'}
-                            </button>
+                        {(canHideComment || canDeleteComment) && (
+                            <div className={`flex items-center justify-end gap-2 border-t pt-4 ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
+                                {canHideComment && (
+                                    <button
+                                        type="button"
+                                        onClick={() => handleToggleStatus(selectedCommentDetail)}
+                                        className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+                                            selectedCommentDetail.status === 'hidden'
+                                                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20'
+                                                : 'border-amber-500/30 bg-amber-500/10 text-amber-500 hover:bg-amber-500/20'
+                                        }`}
+                                    >
+                                        <EyeOff className="h-4 w-4" />
+                                        {selectedCommentDetail.status === 'hidden' ? 'Hiện bình luận' : 'Ẩn bình luận'}
+                                    </button>
+                                )}
 
-                            <button
-                                type="button"
-                                onClick={() => handleDelete(selectedCommentDetail)}
-                                className="flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs font-bold text-red-500 transition hover:bg-red-500/20"
-                            >
-                                <Trash2 className="h-4 w-4" /> Xóa bình luận
-                            </button>
-                        </div>
+                                {canDeleteComment && (
+                                    <button
+                                        type="button"
+                                        onClick={() => handleDelete(selectedCommentDetail)}
+                                        className="flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs font-bold text-red-500 transition hover:bg-red-500/20"
+                                    >
+                                        <Trash2 className="h-4 w-4" /> Xóa bình luận
+                                    </button>
+                                )}
+                            </div>
+                        )}
                     </div>
                 </div>,
                 document.body

@@ -51,6 +51,12 @@ const userSchema = new mongoose.Schema(
       default: "user",
     },
 
+    roleId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Role",
+      default: null,
+    },
+
     isVerified: {
       type: Boolean,
       default: false,

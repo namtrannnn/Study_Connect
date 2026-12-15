@@ -27,7 +27,7 @@ import {
     deleteBlacklistHashtag,
     getHashtagPosts,
 } from '../../../services/adminServices';
-import { useAdminTheme } from '../../../layout/Admin/index.jsx';
+import { useAdminTheme, useAdminPermissions } from '../../../layout/Admin/index.jsx';
 import useDebounce from '../../../hooks/useDebounce';
 import ConfirmModal from '../../../components/ConfirmModal';
 import AdminPagination from '../../../components/AdminPagination';
@@ -37,6 +37,8 @@ import AdminSelect from '../../../components/AdminSelect';
 
 function HashtagsAdmin() {
     const { isDark } = useAdminTheme();
+    const { isSuperAdmin, hasPermission } = useAdminPermissions();
+    const canManageHashtags = isSuperAdmin || hasPermission('hashtags.manage');
     const [loading, setLoading] = useState(true);
     const [hashtags, setHashtags] = useState([]);
     const [stats, setStats] = useState({ totalHashtagsCount: 0, trendingCount: 0, blacklistCount: 0 });
@@ -277,13 +279,15 @@ function HashtagsAdmin() {
                     </div>
 
                     {/* Add Blacklist Button */}
-                    <button
-                        type="button"
-                        onClick={() => setShowAddModal(true)}
-                        className="flex items-center justify-center gap-2 rounded-2xl bg-rose-600 px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-rose-600/20 transition hover:bg-rose-500"
-                    >
-                        <Plus className="h-4 w-4" /> Thêm Hashtag Cấm
-                    </button>
+                    {canManageHashtags && (
+                        <button
+                            type="button"
+                            onClick={() => setShowAddModal(true)}
+                            className="flex items-center justify-center gap-2 rounded-2xl bg-rose-600 px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-rose-600/20 transition hover:bg-rose-500"
+                        >
+                            <Plus className="h-4 w-4" /> Thêm Hashtag Cấm
+                        </button>
+                    )}
                 </div>
 
                 {/* Tabs & Sort */}
@@ -453,7 +457,7 @@ function HashtagsAdmin() {
                                                     <Eye className="h-4 w-4" />
                                                 </button>
 
-                                                {item.isBlacklisted ? (
+                                                {canManageHashtags && (item.isBlacklisted ? (
                                                     <button
                                                         type="button"
                                                         onClick={() => handleRemoveBlacklist(item)}
@@ -471,7 +475,7 @@ function HashtagsAdmin() {
                                                     >
                                                         <Lock className="h-3.5 w-3.5" /> Cấm
                                                     </button>
-                                                )}
+                                                ))}
                                             </div>
                                         </td>
                                     </tr>

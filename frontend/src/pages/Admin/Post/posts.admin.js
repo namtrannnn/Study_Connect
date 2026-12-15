@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { getAdminPosts, updatePostStatus, softDeleteAdminPost } from '../../../services/adminServices';
-import { useAdminTheme } from '../../../layout/Admin/index.jsx';
+import { useAdminTheme, useAdminPermissions } from '../../../layout/Admin/index.jsx';
 import useDebounce from '../../../hooks/useDebounce';
 import ConfirmModal from '../../../components/ConfirmModal';
 import AdminPostDetailModal from '../../../components/AdminPostDetailModal';
@@ -33,6 +33,9 @@ import AdminSelect from '../../../components/AdminSelect';
 
 function PostsAdmin() {
     const { isDark } = useAdminTheme();
+    const { isSuperAdmin, hasPermission } = useAdminPermissions();
+    const canHidePost = isSuperAdmin || hasPermission('posts.hide');
+    const canDeletePost = isSuperAdmin || hasPermission('posts.delete');
     const [loading, setLoading] = useState(true);
     const [posts, setPosts] = useState([]);
     const [pagination, setPagination] = useState({ page: 1, limit: 9, totalPages: 1, total: 0 });
@@ -383,16 +386,18 @@ function PostsAdmin() {
                                     </div>
 
                                     <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                                        <button
-                                            type="button"
-                                            onClick={() => handleToggleStatus(post)}
-                                            className={`flex h-8 w-8 items-center justify-center rounded-xl transition ${
-                                                isHidden ? 'bg-amber-500/10 text-amber-500' : 'bg-slate-500/10 text-slate-400'
-                                            }`}
-                                            title={isHidden ? 'Hiện bài viết' : 'Ẩn bài viết'}
-                                        >
-                                            <EyeOff className="h-4 w-4" />
-                                        </button>
+                                        {canHidePost && (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleToggleStatus(post)}
+                                                className={`flex h-8 w-8 items-center justify-center rounded-xl transition ${
+                                                    isHidden ? 'bg-amber-500/10 text-amber-500' : 'bg-slate-500/10 text-slate-400'
+                                                }`}
+                                                title={isHidden ? 'Hiện bài viết' : 'Ẩn bài viết'}
+                                            >
+                                                <EyeOff className="h-4 w-4" />
+                                            </button>
+                                        )}
                                         <button
                                             type="button"
                                             onClick={() => openPostDetail(post)}
@@ -401,15 +406,17 @@ function PostsAdmin() {
                                         >
                                             <Eye className="h-4 w-4" />
                                         </button>
-                                        <button
-                                            type="button"
-                                            disabled={isProcessing}
-                                            onClick={() => handleDeletePost(post)}
-                                            className="flex h-8 w-8 items-center justify-center rounded-xl bg-red-500/10 text-red-500 transition hover:bg-red-500/20 disabled:opacity-50"
-                                            title="Xóa bài viết"
-                                        >
-                                            {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-                                        </button>
+                                        {canDeletePost && (
+                                            <button
+                                                type="button"
+                                                disabled={isProcessing}
+                                                onClick={() => handleDeletePost(post)}
+                                                className="flex h-8 w-8 items-center justify-center rounded-xl bg-red-500/10 text-red-500 transition hover:bg-red-500/20 disabled:opacity-50"
+                                                title="Xóa bài viết"
+                                            >
+                                                {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
                             </div>

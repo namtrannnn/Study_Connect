@@ -518,7 +518,7 @@ function FriendsPage() {
                                                         type="button"
                                                         disabled={actionLoadingId === id}
                                                         onClick={() => handleFollow(id)}
-                                                        className="inline-flex items-center gap-1.5 rounded-xl bg-black px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-gray-800 disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-gray-200"
+                                                        className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
                                                     >
                                                         <UserPlus className="h-3.5 w-3.5" />
                                                         Theo dõi

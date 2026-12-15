@@ -14,6 +14,7 @@ import {
     ChevronRight,
     ShieldAlert,
     MessageSquareWarning,
+    KeyRound,
     Sun,
     Moon,
     LogOut,
@@ -21,9 +22,19 @@ import {
 } from 'lucide-react';
 import { TOGGLE_THEME } from '../../redux/themeSlice';
 import { LOGOUT } from '../../redux/userSlice';
+import { getMyAdminPermissions } from '../../services/adminServices';
 
 export const AdminThemeContext = createContext({ isDark: false, toggleTheme: () => { } });
 export const useAdminTheme = () => useContext(AdminThemeContext);
+
+export const AdminPermissionContext = createContext({
+    permissions: [],
+    isSuperAdmin: false,
+    roleInfo: null,
+    permissionsLoaded: false,
+    hasPermission: () => true,
+});
+export const useAdminPermissions = () => useContext(AdminPermissionContext);
 
 function AdminLayout({ children }) {
     const currentUser = useSelector((state) => state.user?.infoUser);
@@ -36,10 +47,65 @@ function AdminLayout({ children }) {
     const isThemeDark = reduxTheme === 'dark' || reduxTheme === true;
     const [isDark, setIsDark] = useState(isThemeDark);
     const [collapsed, setCollapsed] = useState(false);
+    const [permissions, setPermissions] = useState([]);
+    const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+    const [roleInfo, setRoleInfo] = useState(null);
+    const [permissionsLoaded, setPermissionsLoaded] = useState(false);
 
     useEffect(() => {
         setIsDark(reduxTheme === 'dark' || reduxTheme === true);
     }, [reduxTheme]);
+
+    useEffect(() => {
+        let mounted = true;
+        const fetchMyPerms = async () => {
+            try {
+                const res = await getMyAdminPermissions();
+                if (mounted && res?.code === 200 && res?.data) {
+                    setPermissions(Array.isArray(res.data.permissions) ? res.data.permissions : []);
+                    setIsSuperAdmin(Boolean(res.data.isSuperAdmin));
+                    setRoleInfo(res.data.roleInfo || null);
+                }
+            } catch (err) {
+                // Keep fallback if network error occurs
+            } finally {
+                if (mounted) setPermissionsLoaded(true);
+            }
+        };
+        fetchMyPerms();
+        return () => {
+            mounted = false;
+        };
+    }, []);
+
+    const hasPermission = (permKey) => {
+        if (!permKey) return true;
+        if (!permissionsLoaded) return true;
+        if (isSuperAdmin) return true;
+        return permissions.includes(permKey);
+    };
+
+    const getRequiredPermissionForPath = (pathname) => {
+        if (pathname.includes('/reports')) return 'moderation.view';
+        for (const section of navSections) {
+            for (const item of section.items) {
+                if (pathname === item.path || pathname.startsWith(item.path + '/')) {
+                    return item.requiredPermission || null;
+                }
+            }
+        }
+        if (pathname === '/admin' || pathname === '/admin/') return 'dashboard.view';
+        return null;
+    };
+
+    const getFirstPermittedPath = () => {
+        for (const section of navSections) {
+            for (const item of section.items) {
+                if (hasPermission(item.requiredPermission)) return item.path;
+            }
+        }
+        return '/trang-chu';
+    };
 
     const handleToggleTheme = () => {
         const nextState = !isDark;
@@ -61,11 +127,13 @@ function AdminLayout({ children }) {
                     label: 'Tổng quan',
                     path: '/admin/dashboard',
                     icon: LayoutDashboard,
+                    requiredPermission: 'dashboard.view',
                 },
                 {
                     label: 'Phân tích & Thống kê',
                     path: '/admin/analytics',
                     icon: TrendingUp,
+                    requiredPermission: 'analytics.view',
                 },
             ],
         },
@@ -77,21 +145,25 @@ function AdminLayout({ children }) {
                     label: 'Người dùng',
                     path: '/admin/users',
                     icon: Users,
+                    requiredPermission: 'users.view',
                 },
                 {
                     label: 'Bài viết',
                     path: '/admin/posts',
                     icon: FileText,
+                    requiredPermission: 'posts.view',
                 },
                 {
                     label: 'Bình luận',
                     path: '/admin/comments',
                     icon: MessageSquare,
+                    requiredPermission: 'comments.view',
                 },
                 {
                     label: 'Quản lý Hashtag',
                     path: '/admin/hashtags',
                     icon: Hash,
+                    requiredPermission: 'hashtags.view',
                 },
             ],
         },
@@ -104,16 +176,25 @@ function AdminLayout({ children }) {
                     path: '/admin/moderation',
                     icon: ShieldAlert,
                     badge: 'AI Phễu',
+                    requiredPermission: 'moderation.view',
                 },
                 {
                     label: 'Báo cáo Nhóm chat',
                     path: '/admin/room-reports',
                     icon: MessageSquareWarning,
+                    requiredPermission: 'room_reports.view',
                 },
                 {
                     label: 'Nhật ký Hệ thống',
                     path: '/admin/logs',
                     icon: History,
+                    requiredPermission: 'logs.view',
+                },
+                {
+                    label: 'Phân quyền & Ma trận',
+                    path: '/admin/roles',
+                    icon: KeyRound,
+                    requiredPermission: 'roles.view',
                 },
             ],
         },
@@ -137,14 +218,18 @@ function AdminLayout({ children }) {
         if (location.pathname.includes('/reports') || location.pathname.includes('/moderation')) return { title: 'Trung tâm Kiểm duyệt & Báo cáo', subtitle: 'Quản lý phễu 4 tầng tự động AI và xử lý báo cáo từ cộng đồng' };
         if (location.pathname.includes('/hashtags')) return { title: 'Quản lý Hashtags & Blacklist', subtitle: 'Theo dõi xu hướng hashtag và danh sách từ khóa cấm' };
         if (location.pathname.includes('/analytics')) return { title: 'Phân tích & Thống kê Tương tác', subtitle: 'Biểu đồ tăng trưởng, khung giờ vàng và phân tích hành vi cộng đồng' };
+        if (location.pathname.includes('/roles')) return { title: 'Phân quyền & Ma trận RBAC', subtitle: 'Quản lý vai trò và cấp phát quyền hạn chi tiết cho đội ngũ quản trị' };
         if (location.pathname.includes('/logs')) return { title: 'Nhật ký Hệ thống (Audit Trail)', subtitle: 'Ghi nhận mọi thao tác xử lý của ban quản trị' };
         return { title: 'Bảng phân tích Tổng quan', subtitle: 'Thống kê chỉ số sức khỏe & tình hình hoạt động của hệ thống' };
     };
 
     const { title, subtitle } = getPageTitle();
+    const currentRequiredPermission = getRequiredPermissionForPath(location.pathname);
+    const isRouteAuthorized = !permissionsLoaded || isSuperAdmin || !currentRequiredPermission || permissions.includes(currentRequiredPermission);
 
     return (
         <AdminThemeContext.Provider value={{ isDark, toggleTheme: handleToggleTheme }}>
+            <AdminPermissionContext.Provider value={{ permissions, isSuperAdmin, roleInfo, permissionsLoaded, hasPermission }}>
             <div
                 className={`flex h-screen w-screen overflow-hidden antialiased transition-colors duration-200 selection:bg-blue-600 selection:text-white ${isDark ? 'bg-[#090d16] text-slate-100' : 'bg-slate-50/60 text-slate-900'
                     }`}
@@ -178,11 +263,11 @@ function AdminLayout({ children }) {
                                             {currentUser?.fullName || 'Trần Nhật Nam'}
                                         </h4>
                                         <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-md bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 border border-blue-200/60 dark:border-blue-500/25 shrink-0 leading-none">
-                                            Admin
+                                            {isSuperAdmin ? 'Super' : 'Admin'}
                                         </span>
                                     </div>
                                     <p className={`text-[11px] font-medium leading-tight mt-0.5 truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                                        Quản trị viên
+                                        {isSuperAdmin ? 'Super Admin' : (roleInfo?.name || 'Quản trị viên')}
                                     </p>
                                 </div>
                             </div>
@@ -230,7 +315,10 @@ function AdminLayout({ children }) {
 
                     {/* Navigation Items (Native Buttons without link hover previews) */}
                     <div className="no-scrollbar flex-1 overflow-y-auto px-3 py-3.5 space-y-4">
-                        {navSections.map((section) => (
+                        {navSections.map((section) => {
+                            const visibleItems = section.items.filter((item) => hasPermission(item.requiredPermission));
+                            if (visibleItems.length === 0) return null;
+                            return (
                             <div key={section.id} className="space-y-1">
                                 {!collapsed && (
                                     <p className={`px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-slate-500' : 'text-slate-400'
@@ -239,7 +327,7 @@ function AdminLayout({ children }) {
                                     </p>
                                 )}
 
-                                {section.items.map((item) => {
+                                {visibleItems.map((item) => {
                                     const Icon = item.icon;
                                     const active = isItemActive(item.path);
 
@@ -301,7 +389,8 @@ function AdminLayout({ children }) {
                                     );
                                 })}
                             </div>
-                        ))}
+                            );
+                        })}
                     </div>
 
                     {/* Footer System Status */}
@@ -354,9 +443,35 @@ function AdminLayout({ children }) {
                         </div>
                     </header>
 
-                    <main className="no-scrollbar flex-1 overflow-y-auto p-8">{children || <Outlet />}</main>
+                    <main className="no-scrollbar flex-1 overflow-y-auto p-8">
+                        {!permissionsLoaded ? (
+                            <div className="flex h-full items-center justify-center">
+                                <div className="h-8 w-8 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+                            </div>
+                        ) : !isRouteAuthorized ? (
+                            <div className={`mx-auto mt-12 max-w-md rounded-2xl border p-8 text-center shadow-sm ${isDark ? 'bg-[#0f172a] border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-900'}`}>
+                                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-500/15 text-rose-500 border border-rose-500/25">
+                                    <ShieldAlert className="h-7 w-7" />
+                                </div>
+                                <h3 className="text-lg font-bold">Không có quyền truy cập</h3>
+                                <p className={`mt-2 text-xs leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                                    Vai trò hiện tại của bạn (<strong className={isDark ? 'text-slate-200' : 'text-slate-700'}>{roleInfo?.name || 'Admin'}</strong>) chưa được cấp quyền <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{currentRequiredPermission}</code> để xem trang này.
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => navigate(getFirstPermittedPath(), { replace: true })}
+                                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition cursor-pointer"
+                                >
+                                    Quay lại trang được phép
+                                </button>
+                            </div>
+                        ) : (
+                            children || <Outlet />
+                        )}
+                    </main>
                 </div>
             </div>
+            </AdminPermissionContext.Provider>
         </AdminThemeContext.Provider>
     );
 }
