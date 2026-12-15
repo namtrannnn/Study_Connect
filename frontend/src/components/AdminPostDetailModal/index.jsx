@@ -15,7 +15,7 @@ import {
     ChevronUp,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { useAdminTheme } from '../../layout/Admin/index.jsx';
+import { useAdminTheme, useAdminPermissions } from '../../layout/Admin/index.jsx';
 import {
     getAdminPostComments,
     getAdminPostLikes,
@@ -29,6 +29,11 @@ import ConfirmModal from '../ConfirmModal';
 function AdminPostDetailModal({ post, onClose, onUpdatePost }) {
     const themeCtx = useAdminTheme();
     const isDark = themeCtx ? themeCtx.isDark : true;
+    const permCtx = useAdminPermissions();
+    const canHidePost = permCtx ? (permCtx.isSuperAdmin || permCtx.hasPermission('posts.hide')) : true;
+    const canDeletePost = permCtx ? (permCtx.isSuperAdmin || permCtx.hasPermission('posts.delete')) : true;
+    const canHideComment = permCtx ? (permCtx.isSuperAdmin || permCtx.hasPermission('comments.hide')) : true;
+    const canDeleteComment = permCtx ? (permCtx.isSuperAdmin || permCtx.hasPermission('comments.delete')) : true;
 
     // Tabs: 'none' | 'likes' | 'comments'
     const [activeTab, setActiveTab] = useState('none');
@@ -518,20 +523,24 @@ function AdminPostDetailModal({ post, onClose, onUpdatePost }) {
                                                         <span>{formatTime(root.createdAt)}</span>
 
                                                         {/* Admin quick actions */}
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleToggleCommentStatus(root)}
-                                                            className={`transition ${isRootHidden ? 'text-amber-500 font-bold' : 'hover:text-amber-400'}`}
-                                                        >
-                                                            {isRootHidden ? 'Hiện' : 'Ẩn'}
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleDeleteComment(root)}
-                                                            className="hover:text-rose-500 transition"
-                                                        >
-                                                            Xóa
-                                                        </button>
+                                                        {canHideComment && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleToggleCommentStatus(root)}
+                                                                className={`transition ${isRootHidden ? 'text-amber-500 font-bold' : 'hover:text-amber-400'}`}
+                                                            >
+                                                                {isRootHidden ? 'Hiện' : 'Ẩn'}
+                                                            </button>
+                                                        )}
+                                                        {canDeleteComment && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleDeleteComment(root)}
+                                                                className="hover:text-rose-500 transition"
+                                                            >
+                                                                Xóa
+                                                            </button>
+                                                        )}
 
                                                         {/* Collapsible replies trigger */}
                                                         {hasReplies && (
@@ -592,20 +601,24 @@ function AdminPostDetailModal({ post, onClose, onUpdatePost }) {
                                                                     {/* Child Meta & Actions */}
                                                                     <div className="flex items-center gap-3 text-[10px] text-gray-400 mt-0.5 pl-2 font-semibold">
                                                                         <span>{formatTime(reply.createdAt)}</span>
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() => handleToggleCommentStatus(reply)}
-                                                                            className={`transition ${isReplyHidden ? 'text-amber-500 font-bold' : 'hover:text-amber-400'}`}
-                                                                        >
-                                                                            {isReplyHidden ? 'Hiện' : 'Ẩn'}
-                                                                        </button>
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() => handleDeleteComment(reply)}
-                                                                            className="hover:text-rose-500 transition"
-                                                                        >
-                                                                            Xóa
-                                                                        </button>
+                                                                        {canHideComment && (
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => handleToggleCommentStatus(reply)}
+                                                                                className={`transition ${isReplyHidden ? 'text-amber-500 font-bold' : 'hover:text-amber-400'}`}
+                                                                            >
+                                                                                {isReplyHidden ? 'Hiện' : 'Ẩn'}
+                                                                            </button>
+                                                                        )}
+                                                                        {canDeleteComment && (
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => handleDeleteComment(reply)}
+                                                                                className="hover:text-rose-500 transition"
+                                                                            >
+                                                                                Xóa
+                                                                            </button>
+                                                                        )}
                                                                     </div>
                                                                 </div>
                                                             </div>
@@ -639,28 +652,34 @@ function AdminPostDetailModal({ post, onClose, onUpdatePost }) {
                 </div>
 
                 {/* Footer Actions */}
-                <div className={`flex flex-wrap items-center justify-end gap-2 border-t pt-4 ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
-                    <button
-                        type="button"
-                        onClick={handleTogglePostStatus}
-                        className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
-                            postData.status === 'hidden'
-                                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20'
-                                : 'border-amber-500/30 bg-amber-500/10 text-amber-500 hover:bg-amber-500/20'
-                        }`}
-                    >
-                        <EyeOff className="h-4 w-4" />
-                        {postData.status === 'hidden' ? 'Hiện bài viết' : 'Ẩn bài viết'}
-                    </button>
+                {(canHidePost || canDeletePost) && (
+                    <div className={`flex flex-wrap items-center justify-end gap-2 border-t pt-4 ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
+                        {canHidePost && (
+                            <button
+                                type="button"
+                                onClick={handleTogglePostStatus}
+                                className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+                                    postData.status === 'hidden'
+                                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20'
+                                        : 'border-amber-500/30 bg-amber-500/10 text-amber-500 hover:bg-amber-500/20'
+                                }`}
+                            >
+                                <EyeOff className="h-4 w-4" />
+                                {postData.status === 'hidden' ? 'Hiện bài viết' : 'Ẩn bài viết'}
+                            </button>
+                        )}
 
-                    <button
-                        type="button"
-                        onClick={handleDeletePost}
-                        className="flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs font-bold text-red-500 transition hover:bg-red-500/20"
-                    >
-                        <Trash2 className="h-4 w-4" /> Xóa bài viết
-                    </button>
-                </div>
+                        {canDeletePost && (
+                            <button
+                                type="button"
+                                onClick={handleDeletePost}
+                                className="flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs font-bold text-red-500 transition hover:bg-red-500/20"
+                            >
+                                <Trash2 className="h-4 w-4" /> Xóa bài viết
+                            </button>
+                        )}
+                    </div>
+                )}
             </div>
 
             {/* CONFIRM MODAL */}

@@ -191,7 +191,8 @@ module.exports.getUsers = async (req, res) => {
 
     const total = await User.countDocuments(find);
     const users = await User.find(find)
-      .select("_id fullName username email avatar role status following followers createdAt")
+      .select("_id fullName username email avatar role roleId status following followers createdAt")
+      .populate("roleId", "_id name slug")
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limitNum)
@@ -234,6 +235,7 @@ module.exports.getUserDetail = async (req, res) => {
 
     const user = await User.findOne({ _id: id, deleted: false })
       .select("-password -tokenVersion")
+      .populate("roleId", "_id name slug")
       .lean();
 
     if (!user) {
@@ -1750,7 +1752,7 @@ module.exports.getGroupRooms = async (req, res) => {
         ]);
         return {
           ...room,
-          memberCount: Array.isArray(room.users) ? room.users.length : 0,
+          memberCount: Array.isArray(room.users) ? room.users.filter(u => u.isActive).length : 0,
           messageCount,
           pendingReportCount,
         };

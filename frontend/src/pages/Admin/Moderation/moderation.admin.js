@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { getAdminModerationPending, approveModerationPost, rejectModerationPost, resolveAppeal } from '../../../services/adminServices';
-import { useAdminTheme } from '../../../layout/Admin/index.jsx';
+import { useAdminTheme, useAdminPermissions } from '../../../layout/Admin/index.jsx';
 import ConfirmModal from '../../../components/ConfirmModal';
 import AdminPagination from '../../../components/AdminPagination';
 
@@ -76,7 +76,7 @@ function RiskBar({ value = 0, label = '', colorClass = 'bg-indigo-500', isDark }
 }
 
 // ─── Detail Modal ─────────────────────────────────────────
-function ModerationDetailModal({ post, onClose, onApprove, onReject, onResolveAppeal, isDark, actionLoading }) {
+function ModerationDetailModal({ post, onClose, onApprove, onReject, onResolveAppeal, isDark, actionLoading, canResolve = true }) {
     const [rejectReason, setRejectReason] = useState('');
     const [showRejectInput, setShowRejectInput] = useState(false);
     const [modalImageIdx, setModalImageIdx] = useState(0);
@@ -294,7 +294,11 @@ function ModerationDetailModal({ post, onClose, onApprove, onReject, onResolveAp
                     )}
 
                     {/* Action Buttons */}
-                    {isPendingAppeal ? (
+                    {!canResolve ? (
+                        <div className={`rounded-2xl border p-3.5 text-center text-xs font-semibold ${isDark ? 'border-white/10 bg-white/5 text-gray-400' : 'border-slate-200 bg-slate-50 text-slate-500'}`}>
+                            Bạn đang ở chế độ chỉ xem (thiếu quyền <code>moderation.resolve</code>).
+                        </div>
+                    ) : isPendingAppeal ? (
                         !showRejectInput ? (
                             <div className="flex items-center gap-3 pt-2">
                                 <button
@@ -413,6 +417,8 @@ function ModerationDetailModal({ post, onClose, onApprove, onReject, onResolveAp
 // ─── Main Page Component ──────────────────────────────────
 function ModerationAdmin() {
     const { isDark } = useAdminTheme();
+    const { isSuperAdmin, hasPermission } = useAdminPermissions();
+    const canResolve = isSuperAdmin || hasPermission('moderation.resolve');
     const [searchParams, setSearchParams] = useSearchParams();
     const activeMainTab = searchParams.get('tab') === 'reports' ? 'reports' : 'pipeline';
 
@@ -850,26 +856,28 @@ function ModerationAdmin() {
                                             >
                                                 <Eye className="h-3.5 w-3.5" /> Xem chi tiết
                                             </button>
-                                            <div className="flex gap-2">
-                                                {post.status !== 'active' && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleApprove(post._id)}
-                                                        className="flex-1 flex items-center justify-center gap-1.5 h-9 rounded-xl bg-emerald-600 text-white text-xs font-bold transition hover:bg-emerald-700 active:scale-[0.98]"
-                                                    >
-                                                        <CheckCircle2 className="h-3.5 w-3.5" /> {post.status === 'hidden' ? 'Khôi phục' : 'Duyệt'}
-                                                    </button>
-                                                )}
-                                                {post.status !== 'hidden' && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setSelectedPost(post)}
-                                                        className="flex-1 flex items-center justify-center gap-1.5 h-9 rounded-xl bg-red-600 text-white text-xs font-bold transition hover:bg-red-700 active:scale-[0.98]"
-                                                    >
-                                                        <XCircle className="h-3.5 w-3.5" /> Từ chối
-                                                    </button>
-                                                )}
-                                            </div>
+                                            {canResolve && (
+                                                <div className="flex gap-2">
+                                                    {post.status !== 'active' && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleApprove(post._id)}
+                                                            className="flex-1 flex items-center justify-center gap-1.5 h-9 rounded-xl bg-emerald-600 text-white text-xs font-bold transition hover:bg-emerald-700 active:scale-[0.98]"
+                                                        >
+                                                            <CheckCircle2 className="h-3.5 w-3.5" /> {post.status === 'hidden' ? 'Khôi phục' : 'Duyệt'}
+                                                        </button>
+                                                    )}
+                                                    {post.status !== 'hidden' && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setSelectedPost(post)}
+                                                            className="flex-1 flex items-center justify-center gap-1.5 h-9 rounded-xl bg-red-600 text-white text-xs font-bold transition hover:bg-red-700 active:scale-[0.98]"
+                                                        >
+                                                            <XCircle className="h-3.5 w-3.5" /> Từ chối
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
@@ -899,6 +907,7 @@ function ModerationAdmin() {
                 onResolveAppeal={handleResolveAppeal}
                 isDark={isDark}
                 actionLoading={actionLoading}
+                canResolve={canResolve}
             />
 
             {/* Confirm Modal */}

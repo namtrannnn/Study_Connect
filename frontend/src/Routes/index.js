@@ -40,6 +40,7 @@ import AdminAnalytics from '../pages/Admin/Analytics/analytics.admin';
 import AdminLogs from '../pages/Admin/Logs/logs.admin';
 import AdminModeration from '../pages/Admin/Moderation/moderation.admin';
 import AdminRoomReports from '../pages/Admin/RoomReports/roomReports.admin';
+import AdminRoles from '../pages/Admin/Roles/roles.admin';
 
 const publicRoute = [
     { path: config.routes.home, component: Home, layout: null },
@@ -130,6 +131,7 @@ const privateRoute = [
     { path: config.routes.admin_logs, component: AdminLogs },
     { path: config.routes.admin_moderation, component: AdminModeration },
     { path: config.routes.admin_room_reports, component: AdminRoomReports },
+    { path: config.routes.admin_roles, component: AdminRoles },
 ];
 
 export { publicRoute, privateRoute };

@@ -277,13 +277,13 @@ function Dashboard({ user: propUser, theme }) {
                         </button>
 
                         {/* Desktop buttons */}
-                        <button
+                        {/* <button
                             type="button"
                             onClick={() => setOpenModal(true)}
                             className="hidden sm:inline-flex rounded-full bg-black px-4 py-1.5 text-xs font-bold text-white transition hover:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-gray-200 active:scale-95"
                         >
                             Đăng
-                        </button>
+                        </button> */}
 
                         <button
                             type="button"

@@ -45,6 +45,13 @@ router.get(
   postSaveController.getMyCollections,
 );
 
+// RENAME COLLECTION
+router.patch(
+  "/collection/rename/:collectionId",
+  userMiddleware.requireUser,
+  postSaveController.renameCollection,
+);
+
 // DELETE COLLECTION
 router.delete(
   "/collection/:collectionId",
@@ -57,6 +64,20 @@ router.patch(
   "/move/:postId",
   userMiddleware.requireUser,
   postSaveController.movePostToCollection,
+);
+
+// ADD POST TO COLLECTION (bài đã lưu → thêm vào collection)
+router.post(
+  "/collection/add/:postId",
+  userMiddleware.requireUser,
+  postSaveController.addPostToCollection,
+);
+
+// REMOVE POST FROM COLLECTION
+router.delete(
+  "/collection/remove/:postId",
+  userMiddleware.requireUser,
+  postSaveController.removePostFromCollection,
 );
 
 // GET LIKED POSTS

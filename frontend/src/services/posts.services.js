@@ -136,4 +136,57 @@ export const toggleFilterComments = async (postId) => {
     return res.data;
 };
 
+// ─── COLLECTIONS ────────────────────────────────────────────────────
+
+// [GET] /api/v1/post/save/collections
+export const getMyCollections = async () => {
+    const res = await httpRequest.get('/post/save/collections');
+    return res.data;
+};
+
+// [POST] /api/v1/post/save/collection
+export const createCollection = async (name) => {
+    const res = await httpRequest.post('/post/save/collection', { name });
+    return res.data;
+};
+
+// [DELETE] /api/v1/post/save/collection/:collectionId
+export const deleteCollection = async (collectionId) => {
+    const res = await httpRequest.delete(`/post/save/collection/${collectionId}`);
+    return res.data;
+};
+
+// [PATCH] /api/v1/post/save/collection/rename/:collectionId
+export const renameCollection = async (collectionId, name) => {
+    const res = await httpRequest.patch(`/post/save/collection/rename/${collectionId}`, { name });
+    return res.data;
+};
+
+// [GET] /api/v1/post/save/collection/:collectionId
+export const getPostsByCollection = async (collectionId) => {
+    const res = await httpRequest.get(`/post/save/collection/${collectionId}`);
+    return res.data;
+};
+
+// [PATCH] /api/v1/post/save/move/:postId
+export const movePostToCollection = async (postId, oldCollectionId, newCollectionId) => {
+    const res = await httpRequest.patch(`/post/save/move/${postId}`, {
+        oldCollectionId,
+        newCollectionId,
+    });
+    return res.data;
+};
+
+// [POST] /api/v1/post/save/collection/add/:postId
+export const addPostToCollection = async (postId, collectionId) => {
+    const res = await httpRequest.post(`/post/save/collection/add/${postId}`, { collectionId });
+    return res.data;
+};
+
+// [DELETE] /api/v1/post/save/collection/remove/:postId
+export const removePostFromCollection = async (postId, collectionId) => {
+    const res = await httpRequest.delete(`/post/save/collection/remove/${postId}`, { data: { collectionId } });
+    return res.data;
+};
+
 

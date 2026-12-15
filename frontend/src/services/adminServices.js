@@ -147,7 +147,36 @@ export const getAdminActivityLogs = async (params = {}) => {
     return res.data;
 };
 
-// 11. AI Content Moderation Queue (Tầng 4 Human Moderation)
+// 12. RBAC Roles & Permission Matrix
+export const getMyAdminPermissions = async () => {
+    const res = await httpRequest.get('/admin/my-permissions');
+    return res.data;
+};
+
+export const getAdminRoles = async () => {
+    const res = await httpRequest.get('/admin/roles');
+    return res.data;
+};
+
+export const createAdminRole = async (payload) => {
+    const res = await httpRequest.post('/admin/roles', payload);
+    return res.data;
+};
+
+export const updateAdminRole = async (roleId, payload) => {
+    const res = await httpRequest.patch(`/admin/roles/${roleId}`, payload);
+    return res.data;
+};
+
+export const deleteAdminRole = async (roleId) => {
+    const res = await httpRequest.delete(`/admin/roles/${roleId}`);
+    return res.data;
+};
+
+export const assignAdminUserRole = async (userId, roleId) => {
+    const res = await httpRequest.patch(`/admin/users/${userId}/assign-role`, { roleId });
+    return res.data;
+};
 export const getAdminModerationPending = async (params = {}) => {
     const res = await httpRequest.get('/admin/moderation/pending', { params });
     return res.data;

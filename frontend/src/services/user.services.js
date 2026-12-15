@@ -51,3 +51,23 @@ export const changePassword = async (data) => {
     const res = await httpRequest.patch('/user/change-password', data);
     return res.data;
 };
+
+// [POST] /api/v1/user/forget-password
+export const forgetPassword = async (email) => {
+    const res = await httpRequest.post('/user/forget-password', { email });
+    return res.data;
+};
+
+// [POST] /api/v1/user/forget-password/otp
+export const verifyOtp = async (email, otp) => {
+    const res = await httpRequest.post('/user/forget-password/otp', { email, otp });
+    return res.data;
+};
+
+// [POST] /api/v1/user/forget-password/otp/reset-password
+export const resetPassword = async (password, token) => {
+    const res = await httpRequest.post('/user/forget-password/otp/reset-password', { password }, {
+        headers: { Authorization: `Bearer ${token}` },
+    });
+    return res.data;
+};
