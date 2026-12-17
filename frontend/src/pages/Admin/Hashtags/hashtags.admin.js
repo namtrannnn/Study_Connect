@@ -193,7 +193,7 @@ function HashtagsAdmin() {
                     onClick={() => setActiveTab('all')}
                     className={`group relative overflow-hidden rounded-3xl border p-5 transition cursor-pointer ${
                         activeTab === 'all'
-                            ? 'border-indigo-500/50 bg-indigo-500/10 shadow-lg shadow-indigo-500/10'
+                            ? 'border-blue-500/50 bg-blue-500/10 shadow-lg shadow-blue-500/10'
                             : isDark
                             ? 'border-white/10 bg-[#0f172a]/80 hover:bg-[#0f172a]'
                             : 'border-slate-200 bg-white hover:bg-slate-50'
@@ -201,12 +201,12 @@ function HashtagsAdmin() {
                 >
                     <div className="flex items-center justify-between">
                         <div>
-                            <p className="text-xs font-semibold text-indigo-400">Tổng số Hashtag</p>
+                            <p className="text-xs font-semibold text-blue-400">Tổng số Hashtag</p>
                             <h3 className={`text-2xl font-extrabold mt-1 ${isDark ? 'text-white' : 'text-slate-900'}`}>
                                 {stats.totalHashtagsCount || 0}
                             </h3>
                         </div>
-                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-500/20 text-indigo-500 group-hover:scale-110 transition">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-500/20 text-blue-500 group-hover:scale-110 transition">
                             <Hash className="h-6 w-6" />
                         </div>
                     </div>
@@ -273,7 +273,7 @@ function HashtagsAdmin() {
                             onChange={(e) => setKeyword(e.target.value)}
                             placeholder="Tìm kiếm hashtag..."
                             className={`h-10 w-full rounded-2xl border pl-9 pr-4 text-xs font-medium outline-none transition ${
-                                isDark ? 'border-white/10 bg-white/5 text-white focus:border-indigo-500' : 'border-slate-200 bg-slate-50 text-slate-900 focus:border-indigo-500'
+                                isDark ? 'border-white/10 bg-white/5 text-white focus:border-blue-500' : 'border-slate-200 bg-slate-50 text-slate-900 focus:border-blue-500'
                             }`}
                         />
                     </div>
@@ -299,7 +299,7 @@ function HashtagsAdmin() {
                             onClick={() => setActiveTab('all')}
                             className={`rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition ${
                                 activeTab === 'all'
-                                    ? 'bg-indigo-600 text-white shadow'
+                                    ? 'bg-blue-600 text-white shadow'
                                     : isDark
                                     ? 'bg-white/5 text-gray-400 hover:text-white'
                                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -373,7 +373,7 @@ function HashtagsAdmin() {
                             {loading ? (
                                 <tr>
                                     <td colSpan={6} className="py-12 text-center text-gray-400">
-                                        <Loader2 className="mx-auto h-8 w-8 animate-spin text-indigo-500 mb-2" />
+                                        <Loader2 className="mx-auto h-8 w-8 animate-spin text-blue-500 mb-2" />
                                         Đang tải dữ liệu hashtag...
                                     </td>
                                 </tr>
@@ -389,7 +389,7 @@ function HashtagsAdmin() {
                                         {/* Hashtag Name */}
                                         <td className="py-3.5 pl-2 font-bold">
                                             <div className="flex items-center gap-2">
-                                                <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-400 font-extrabold text-xs">
+                                                <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-blue-500/10 text-blue-400 font-extrabold text-xs">
                                                     #
                                                 </span>
                                                 <span className={`text-xs font-extrabold ${item.isBlacklisted ? 'line-through text-rose-400' : isDark ? 'text-white' : 'text-slate-900'}`}>
@@ -421,7 +421,7 @@ function HashtagsAdmin() {
                                             <button
                                                 type="button"
                                                 onClick={() => handleOpenHashtagPosts(item.tag)}
-                                                className="inline-flex items-center gap-1 rounded-xl bg-indigo-500/10 px-2.5 py-1 font-extrabold text-indigo-400 hover:bg-indigo-500/20 transition"
+                                                className="inline-flex items-center gap-1 rounded-xl bg-blue-500/10 px-2.5 py-1 font-extrabold text-blue-400 hover:bg-blue-500/20 transition"
                                             >
                                                 <span>{item.count} bài</span>
                                                 <Eye className="h-3 w-3" />
@@ -451,7 +451,7 @@ function HashtagsAdmin() {
                                                 <button
                                                     type="button"
                                                     onClick={() => handleOpenHashtagPosts(item.tag)}
-                                                    className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-400 transition hover:bg-indigo-500/20"
+                                                    className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-500/10 text-blue-400 transition hover:bg-blue-500/20"
                                                     title="Xem các bài viết chứa hashtag này"
                                                 >
                                                     <Eye className="h-4 w-4" />
@@ -587,8 +587,8 @@ function HashtagsAdmin() {
                             isDark ? 'border-white/10 bg-[#0f172a] text-white' : 'border-slate-200 bg-white text-slate-900'
                         }`}
                     >
-                        <div className="flex items-center justify-between border-b pb-3 border-indigo-500/20">
-                            <div className="flex items-center gap-2 font-extrabold text-sm text-indigo-400">
+                        <div className="flex items-center justify-between border-b pb-3 border-blue-500/20">
+                            <div className="flex items-center gap-2 font-extrabold text-sm text-blue-400">
                                 <Hash className="h-5 w-5" /> Các bài viết chứa hashtag #{selectedHashtagForPosts} ({hashtagPosts.length})
                             </div>
                             <button
@@ -604,7 +604,7 @@ function HashtagsAdmin() {
 
                         {loadingPosts ? (
                             <div className="py-12 text-center text-gray-400">
-                                <Loader2 className="mx-auto h-8 w-8 animate-spin text-indigo-500 mb-2" />
+                                <Loader2 className="mx-auto h-8 w-8 animate-spin text-blue-500 mb-2" />
                                 Đang tìm kiếm các bài viết chứa #{selectedHashtagForPosts}...
                             </div>
                         ) : hashtagPosts.length === 0 ? (
@@ -636,7 +636,7 @@ function HashtagsAdmin() {
                                             </span>
                                         </div>
 
-                                        {p.title && <h4 className="font-bold text-xs text-indigo-400">{p.title}</h4>}
+                                        {p.title && <h4 className="font-bold text-xs text-blue-400">{p.title}</h4>}
                                         {p.content && <p className="text-xs line-clamp-2 leading-relaxed opacity-90">{p.content}</p>}
 
                                         <div className="flex items-center justify-between pt-1 text-[11px] text-gray-400">
@@ -648,7 +648,7 @@ function HashtagsAdmin() {
                                                     <MessageSquare className="h-3 w-3" /> {p.commentsCount || 0}
                                                 </span>
                                             </div>
-                                            <span className="text-indigo-400 font-bold group-hover:underline flex items-center gap-1">
+                                            <span className="text-blue-400 font-bold group-hover:underline flex items-center gap-1">
                                                 Xem chi tiết bài <Eye className="h-3 w-3" />
                                             </span>
                                         </div>

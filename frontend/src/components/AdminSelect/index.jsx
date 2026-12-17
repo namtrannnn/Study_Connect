@@ -7,7 +7,7 @@ import {
 } from '../ui/dropdown-menu';
 import { useAdminTheme } from '../../layout/Admin/index.jsx';
 
-function AdminSelect({ value, onChange, options = [], icon: Icon, className = '', placeholder = 'Chọn...' }) {
+function AdminSelect({ value, onChange, options = [], icon: Icon, className = '', placeholder = 'Chọn...', disabled = false }) {
     const themeCtx = useAdminTheme();
     const isDark = themeCtx ? themeCtx.isDark : true;
 
@@ -15,16 +15,17 @@ function AdminSelect({ value, onChange, options = [], icon: Icon, className = ''
 
     return (
         <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+            <DropdownMenuTrigger asChild disabled={disabled}>
                 <button
                     type="button"
-                    className={`flex items-center gap-2 h-9 px-3.5 rounded-2xl border text-xs font-bold transition shadow-sm outline-none ${
+                    disabled={disabled}
+                    className={`flex items-center gap-2 h-9 px-3.5 rounded-2xl border text-xs font-bold transition shadow-sm outline-none disabled:opacity-60 disabled:cursor-not-allowed ${
                         isDark
                             ? 'border-white/10 bg-[#0f172a] text-gray-200 hover:bg-white/10'
                             : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
                     } ${className}`}
                 >
-                    {Icon && <Icon className="h-3.5 w-3.5 text-indigo-400 shrink-0" />}
+                    {Icon && <Icon className="h-3.5 w-3.5 text-blue-400 shrink-0" />}
                     <span className="truncate">{selectedOption ? selectedOption.label : placeholder}</span>
                     <ChevronDown className={`h-3.5 w-3.5 shrink-0 opacity-60 ml-auto ${isDark ? 'text-gray-400' : 'text-slate-400'}`} />
                 </button>
@@ -47,17 +48,17 @@ function AdminSelect({ value, onChange, options = [], icon: Icon, className = ''
                             onClick={() => onChange(opt.value)}
                             className={`flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold rounded-xl cursor-pointer transition ${
                                 isSelected
-                                    ? 'bg-indigo-600/15 text-indigo-400 font-extrabold'
+                                    ? 'bg-blue-600/15 text-blue-400 font-extrabold'
                                     : isDark
                                     ? 'hover:bg-white/10 text-gray-300 hover:text-white'
                                     : 'hover:bg-slate-100 text-slate-700 hover:text-slate-900'
                             }`}
                         >
                             <span className="flex items-center gap-2 truncate">
-                                {OptIcon && <OptIcon className="h-3.5 w-3.5 shrink-0 text-indigo-400" />}
+                                {OptIcon && <OptIcon className="h-3.5 w-3.5 shrink-0 text-blue-400" />}
                                 {opt.label}
                             </span>
-                            {isSelected && <Check className="h-3.5 w-3.5 text-indigo-400 shrink-0 ml-1" />}
+                            {isSelected && <Check className="h-3.5 w-3.5 text-blue-400 shrink-0 ml-1" />}
                         </DropdownMenuItem>
                     );
                 })}

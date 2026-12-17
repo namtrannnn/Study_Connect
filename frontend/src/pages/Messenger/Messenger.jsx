@@ -81,6 +81,7 @@ function Messenger() {
     const [pendingImages, setPendingImages] = useState([]); // files chờ gửi
     const [uploadingImages, setUploadingImages] = useState(false);
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+    const [replyingToMessage, setReplyingToMessage] = useState(null);
     const imageInputRef = useRef(null);
     const bottomRef = useRef(null);
     const typingTimerRef = useRef(null);
@@ -618,6 +619,12 @@ function Messenger() {
                         prev.map((m) => m._id === messageId ? { ...m, reactions } : m),
                     );
                 },
+
+                onMessageEdited: ({ messageId, content, editedAt }) => {
+                    setMessages((prev) =>
+                        prev.map((m) => m._id === messageId ? { ...m, content, edited: true, editedAt } : m),
+                    );
+                },
             });
         }, 300);
         return () => {
@@ -636,6 +643,7 @@ function Messenger() {
 
     useEffect(() => {
         if (!selectedRoomId) return;
+        setReplyingToMessage(null);
         joinChatRoom(selectedRoomId);
         loadMessages(selectedRoomId);
 
@@ -646,8 +654,12 @@ function Messenger() {
     }, [selectedRoomId]);
 
     useEffect(() => {
-        bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, [messages.length, selectedRoomId, pendingImages.length]);
+        if (loadingMessages) return;
+        const timer = setTimeout(() => {
+            bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+        }, 60);
+        return () => clearTimeout(timer);
+    }, [messages.length, selectedRoomId, pendingImages.length, loadingMessages]);
 
     const handleSelectRoom = (room) => {
         const roomId = getRoomId(room);
@@ -684,11 +696,13 @@ function Messenger() {
         if ((!content && pendingImages.length === 0) || !selectedRoomId) return;
         if (!canSendMessage) return;
 
+        const replyToId = replyingToMessage?.message?._id || null;
+
         if (pendingImages.length > 0) {
             try {
                 setUploadingImages(true);
                 const uploaded = await uploadChatImages(pendingImages);
-                sendChatMessage({ roomChatId: selectedRoomId, content, images: uploaded });
+                sendChatMessage({ roomChatId: selectedRoomId, content, images: uploaded, reply_to: replyToId });
                 setPendingImages([]);
             } catch {
                 // silent
@@ -696,9 +710,10 @@ function Messenger() {
                 setUploadingImages(false);
             }
         } else {
-            sendChatMessage({ roomChatId: selectedRoomId, content, type: 'text' });
+            sendChatMessage({ roomChatId: selectedRoomId, content, type: 'text', reply_to: replyToId });
         }
         setMessageText('');
+        setReplyingToMessage(null);
         stopTyping(selectedRoomId);
     };
 
@@ -1302,6 +1317,13 @@ function Messenger() {
                                                             onReacted={(msgId, reactions) => setMessages((prev) =>
                                                                 prev.map((m) => m._id === msgId ? { ...m, reactions } : m)
                                                             )}
+                                                            onEdited={(msgId, content, editedAt) => setMessages((prev) =>
+                                                                prev.map((m) => m._id === msgId ? { ...m, content, edited: true, editedAt } : m)
+                                                            )}
+                                                            onReply={(msg, s) => setReplyingToMessage({
+                                                                message: msg,
+                                                                senderName: s?.fullName || 'Người dùng',
+                                                            })}
                                                         />
                                                     </div>
                                                 );
@@ -1329,6 +1351,26 @@ function Messenger() {
                                 className="shrink-0 border-t border-blue-100 bg-white px-2 py-2 sm:p-3 dark:border-white/10 dark:bg-[#181b22]"
                                 style={themeStyles.footer}
                             >
+                                {replyingToMessage && (
+                                    <div className="mb-2 flex items-center justify-between gap-2 rounded-2xl border border-blue-100 bg-blue-50/80 px-3 py-2 text-xs dark:border-white/10 dark:bg-white/5">
+                                        <div className="min-w-0 flex-1 border-l-2 border-primary pl-2.5">
+                                            <p className="font-bold text-primary truncate">
+                                                Đang trả lời {replyingToMessage.senderName}
+                                            </p>
+                                            <p className="truncate text-gray-500 dark:text-gray-400">
+                                                {replyingToMessage.message?.content || (replyingToMessage.message?.images?.length ? 'Hình ảnh' : 'Tin nhắn')}
+                                            </p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setReplyingToMessage(null)}
+                                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-gray-400 hover:bg-black/5 hover:text-gray-600 dark:hover:bg-white/10"
+                                            title="Hủy trả lời"
+                                        >
+                                            ×
+                                        </button>
+                                    </div>
+                                )}
                                 {/* Preview ảnh chờ gửi */}
                                 {pendingImages.length > 0 && (
                                     <div className="mb-2 flex flex-wrap gap-2 px-1">

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { X, MoreHorizontal, Heart, SendHorizontal, MessageCircle, Pencil, Trash2, Bookmark, ChevronDown, ChevronUp, CornerDownRight, Loader2, ChevronLeft, ChevronRight, ShieldAlert, ShieldOff } from 'lucide-react';
+import { X, MoreHorizontal, Heart, SendHorizontal, MessageCircle, Pencil, Trash2, Bookmark, ChevronDown, ChevronUp, CornerDownRight, Loader2, ChevronLeft, ChevronRight, ShieldAlert, ShieldOff, Pin, PinOff } from 'lucide-react';
 import { Swiper, SwiperSlide, useSwiper } from 'swiper/react';
 import { Navigation, Pagination, Keyboard } from 'swiper/modules';
 import { createPortal } from 'react-dom';
@@ -12,7 +12,31 @@ import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
 import * as CommentServices from '../../services/comment.services';
 import * as PostServices from '../../services/posts.services';
+import { searchStudyConnect } from '../../services/SearchServices';
 import { registerPostCommentSocketEvents, unregisterPostCommentSocketEvents } from '../../sockets/postComment.socket';
+
+function renderCommentTextWithMentions(text, navigate) {
+    if (!text) return null;
+    const parts = String(text).split(/(@[a-zA-Z0-9_.-]+)/g);
+    return parts.map((part, idx) => {
+        if (/^@[a-zA-Z0-9_.-]+$/.test(part)) {
+            const uname = part.slice(1);
+            return (
+                <span
+                    key={idx}
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/profile/${uname}`);
+                    }}
+                    className="cursor-pointer font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                >
+                    {part}
+                </span>
+            );
+        }
+        return <span key={idx}>{part}</span>;
+    });
+}
 
 /* ───────── helpers ───────── */
 function timeAgo(dateStr) {
@@ -64,6 +88,7 @@ function CommentItem({
     onLikeComment,
     onToggleReplies,
     onReply,
+    onPinToggle,
     onMenuToggle,
     isReply = false,
 }) {
@@ -135,7 +160,12 @@ function CommentItem({
                         </div>
                     </div>
                 ) : (
-                    <div className="rounded-2xl bg-slate-50 px-3.5 py-2.5 dark:bg-white/[.04]">
+                    <div className={`rounded-2xl px-3.5 py-2.5 ${comment?.isPinned ? 'border border-blue-200 bg-blue-50/70 dark:border-blue-500/30 dark:bg-blue-500/10' : 'bg-slate-50 dark:bg-white/[.04]'}`}>
+                        {comment?.isPinned && !isReply && (
+                            <div className="mb-1 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                                <Pin className="h-3 w-3" /> Đã ghim
+                            </div>
+                        )}
                         <p className="text-[13px] leading-[1.65]">
                             <span
                                 onClick={handleGoProfile}
@@ -150,7 +180,9 @@ function CommentItem({
                                 </span>
                             )}
 
-                            <span className="text-slate-700 dark:text-slate-300">{comment?.content}</span>
+                            <span className="text-slate-700 dark:text-slate-300">
+                                {renderCommentTextWithMentions(comment?.content, navigate)}
+                            </span>
 
                             {comment?.status === 'hidden' && (
                                 <span className="ml-1.5 inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400">
@@ -214,7 +246,27 @@ function CommentItem({
                                 </button>
 
                                 {openCommentMenuId === comment._id && (
-                                    <div className="absolute left-0 top-6 z-50 min-w-[120px] overflow-hidden rounded-2xl border border-slate-100 bg-white py-1 shadow-xl dark:border-white/10 dark:bg-[#1e2030]">
+                                    <div className="absolute left-0 top-6 z-50 min-w-[140px] overflow-hidden rounded-2xl border border-slate-100 bg-white py-1 shadow-xl dark:border-white/10 dark:bg-[#1e2030]">
+                                        {isPostOwner && !isReply && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    onMenuToggle(null);
+                                                    onPinToggle?.(comment);
+                                                }}
+                                                className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-xs font-medium text-blue-600 transition hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-500/10"
+                                            >
+                                                {comment?.isPinned ? (
+                                                    <>
+                                                        <PinOff className="h-3.5 w-3.5" /> Bỏ ghim
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Pin className="h-3.5 w-3.5" /> Ghim bình luận
+                                                    </>
+                                                )}
+                                            </button>
+                                        )}
                                         {isMyComment && (
                                             <button
                                                 type="button"
@@ -376,6 +428,9 @@ export default function PostDetailModal({ open, onClose, post, currentUser, onSu
     const [loadingMoreComments, setLoadingMoreComments] = useState(false);
     const [showToxicRaidBanner, setShowToxicRaidBanner] = useState(false);
     const [disablingComments, setDisablingComments] = useState(false);
+    const [mentionQuery, setMentionQuery] = useState(null);
+    const [mentionUsers, setMentionUsers] = useState([]);
+    const [mentionLoading, setMentionLoading] = useState(false);
     const postId = post?._id || post?.id;
     const inputRef = useRef(null);
 
@@ -693,6 +748,133 @@ export default function PostDetailModal({ open, onClose, post, currentUser, onSu
         }
     };
 
+    const sortWithPinned = (list) =>
+        [...list].sort((a, b) => {
+            const aPin = a?.isPinned ? 1 : 0;
+            const bPin = b?.isPinned ? 1 : 0;
+            if (bPin !== aPin) return bPin - aPin;
+            return 0;
+        });
+
+    const handleSocketPinComment = (data) => {
+        const pinnedId = data?.comment?._id || data?.commentId;
+        if (!pinnedId) return;
+        setComments((prev) =>
+            sortWithPinned(
+                prev.map((c) =>
+                    String(c._id) === String(pinnedId)
+                        ? { ...c, isPinned: true, pinnedAt: data?.comment?.pinnedAt || new Date().toISOString() }
+                        : { ...c, isPinned: false, pinnedAt: null }
+                )
+            )
+        );
+    };
+
+    const handleSocketUnpinComment = (data) => {
+        const unpinnedId = data?.commentId || data?.comment?._id;
+        if (!unpinnedId) return;
+        setComments((prev) =>
+            prev.map((c) =>
+                String(c._id) === String(unpinnedId) ? { ...c, isPinned: false, pinnedAt: null } : c
+            )
+        );
+    };
+
+    const handlePinToggleComment = async (comment) => {
+        if (!comment?._id) return;
+        try {
+            if (comment.isPinned) {
+                const res = await CommentServices.unpinComment(comment._id);
+                if (res?.code === 200) {
+                    toast.success('Đã bỏ ghim bình luận');
+                    handleSocketUnpinComment({ commentId: comment._id });
+                } else {
+                    toast.error(res?.message || 'Không thể bỏ ghim bình luận');
+                }
+            } else {
+                const res = await CommentServices.pinComment(comment._id);
+                if (res?.code === 200) {
+                    toast.success('Đã ghim bình luận');
+                    handleSocketPinComment({ comment: res.data || comment, commentId: comment._id });
+                } else {
+                    toast.error(res?.message || 'Không thể ghim bình luận');
+                }
+            }
+        } catch (err) {
+            toast.error(err?.response?.data?.message || 'Thao tác ghim thất bại');
+        }
+    };
+
+    useEffect(() => {
+        if (mentionQuery === null) {
+            setMentionUsers([]);
+            return;
+        }
+        const q = mentionQuery.toLowerCase();
+        // Local participants from post author + existing commenters
+        const localMap = new Map();
+        const addCandidate = (u) => {
+            if (!u?.username) return;
+            if (String(u._id) === String(currentUser?._id || currentUser?.id)) return;
+            localMap.set(u.username.toLowerCase(), u);
+        };
+        if (post?.author) addCandidate(post.author);
+        comments.forEach((c) => {
+            addCandidate(c.user);
+            (c.replies || []).forEach((r) => addCandidate(r.user));
+        });
+        const localMatches = Array.from(localMap.values()).filter(
+            (u) => !q || u.username.toLowerCase().includes(q) || (u.fullName || '').toLowerCase().includes(q)
+        );
+        setMentionUsers(localMatches.slice(0, 6));
+
+        if (!q) return;
+        let cancelled = false;
+        const timer = setTimeout(async () => {
+            try {
+                setMentionLoading(true);
+                const res = await searchStudyConnect({ keyword: q, type: 'user', limit: 6 });
+                const apiUsers = res?.data?.users || res?.users || [];
+                if (!cancelled && Array.isArray(apiUsers)) {
+                    const merged = new Map();
+                    localMatches.forEach((u) => merged.set(u.username, u));
+                    apiUsers.forEach((u) => {
+                        if (u?.username && String(u._id) !== String(currentUser?._id || currentUser?.id)) {
+                            merged.set(u.username, u);
+                        }
+                    });
+                    setMentionUsers(Array.from(merged.values()).slice(0, 6));
+                }
+            } catch {
+                // ignore search error
+            } finally {
+                if (!cancelled) setMentionLoading(false);
+            }
+        }, 250);
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+        };
+    }, [mentionQuery, comments, post?.author, currentUser]);
+
+    const handleCommentInputChange = (e) => {
+        const val = e.target.value;
+        setCommentText(val);
+        const match = val.match(/(?:^|\s)@([a-zA-Z0-9_.-]*)$/);
+        if (match) {
+            setMentionQuery(match[1]);
+        } else {
+            setMentionQuery(null);
+        }
+    };
+
+    const handleSelectMentionUser = (user) => {
+        if (!user?.username) return;
+        setCommentText((prev) => prev.replace(/(^|\s)@([a-zA-Z0-9_.-]*)$/, `$1@${user.username} `));
+        setMentionQuery(null);
+        setTimeout(() => inputRef.current?.focus(), 20);
+    };
+
     useEffect(() => {
         if (!open || !postId) return;
         registerPostCommentSocketEvents({
@@ -702,6 +884,8 @@ export default function PostDetailModal({ open, onClose, post, currentUser, onSu
             onUndoDeleteComment: handleSocketUndoDeleteComment,
             onToxicRaidWarning: handleToxicRaidWarning,
             onToggleComments: handleSocketToggleComments,
+            onPinComment: handleSocketPinComment,
+            onUnpinComment: handleSocketUnpinComment,
         });
         return () => unregisterPostCommentSocketEvents();
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1016,6 +1200,7 @@ export default function PostDetailModal({ open, onClose, post, currentUser, onSu
                                             onLikeComment={handleLikeComment}
                                             onToggleReplies={handleToggleReplies}
                                             onReply={(c) => { setReplyingComment(c); setTimeout(() => inputRef.current?.focus(), 50); }}
+                                            onPinToggle={handlePinToggleComment}
                                             onMenuToggle={(id) => setOpenCommentMenuId((prev) => prev === id ? null : id)}
                                         />
                                     ))}
@@ -1065,7 +1250,36 @@ export default function PostDetailModal({ open, onClose, post, currentUser, onSu
                         )}
 
                         {/* Input */}
-                        <div className="flex items-center gap-3 px-5 pb-4 pt-1">
+                        <div className="relative flex items-center gap-3 px-5 pb-4 pt-1">
+                            {mentionQuery !== null && (mentionUsers.length > 0 || mentionLoading) && (
+                                <div className="absolute bottom-full left-16 right-5 mb-2 z-50 max-h-52 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-white/10 dark:bg-[#1e2030]">
+                                    {mentionLoading && mentionUsers.length === 0 ? (
+                                        <div className="flex items-center gap-2 px-3 py-2 text-xs text-slate-400">
+                                            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Đang tìm kiếm...
+                                        </div>
+                                    ) : (
+                                        mentionUsers.map((u) => (
+                                            <button
+                                                key={u._id || u.username}
+                                                type="button"
+                                                onClick={() => handleSelectMentionUser(u)}
+                                                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs transition hover:bg-blue-50 dark:hover:bg-white/10"
+                                            >
+                                                <Avatar className="h-7 w-7 shrink-0">
+                                                    <AvatarImage src={u.avatar} />
+                                                    <AvatarFallback className="bg-blue-500 text-[10px] font-bold text-white">
+                                                        {u.fullName?.charAt(0) || u.username?.charAt(0) || 'U'}
+                                                    </AvatarFallback>
+                                                </Avatar>
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="truncate font-bold text-slate-800 dark:text-white">{u.fullName || u.username}</p>
+                                                    <p className="truncate text-[11px] text-blue-600 dark:text-blue-400">@{u.username}</p>
+                                                </div>
+                                            </button>
+                                        ))
+                                    )}
+                                </div>
+                            )}
                             <Avatar className="h-8 w-8 shrink-0 ring-2 ring-white dark:ring-white/5">
                                 <AvatarImage src={currentUser?.avatar} />
                                 <AvatarFallback className="bg-gradient-to-br from-indigo-400 to-purple-500 text-[10px] font-bold text-white">
@@ -1076,9 +1290,9 @@ export default function PostDetailModal({ open, onClose, post, currentUser, onSu
                                 <input
                                     ref={inputRef}
                                     value={commentText}
-                                    onChange={(e) => setCommentText(e.target.value)}
+                                    onChange={handleCommentInputChange}
                                     onKeyDown={(e) => { if (e.key === 'Enter') handleSubmit(); }}
-                                    placeholder="Thêm bình luận..."
+                                    placeholder="Thêm bình luận... (gõ @ để nhắc tên)"
                                     className="min-w-0 flex-1 bg-transparent text-[13px] text-slate-800 outline-none placeholder:text-slate-400 dark:text-white dark:placeholder:text-white/30"
                                 />
                                 <button

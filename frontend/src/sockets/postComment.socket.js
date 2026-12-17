@@ -34,6 +34,8 @@ export const registerPostCommentSocketEvents = ({
     onUndoDeleteComment,
     onToxicRaidWarning,
     onToggleComments,
+    onPinComment,
+    onUnpinComment,
 } = {}) => {
     const socket = getSocket();
 
@@ -45,10 +47,14 @@ export const registerPostCommentSocketEvents = ({
     // Off trước để tránh duplicate listeners
     socket.off('SERVER_RETURN_NEW_COMMENT');
     socket.off('SERVER_RETURN_UPDATE_COMMENT');
+    socket.off('SERVER_RETURN_PIN_COMMENT');
+    socket.off('SERVER_RETURN_UNPIN_COMMENT');
     socket.off('SERVER_RETURN_PENDING_DELETE_COMMENT');
     socket.off('SERVER_RETURN_UNDO_DELETE_COMMENT');
     socket.off('SERVER_RETURN_TOXIC_RAID_WARNING');
     socket.off('SERVER_RETURN_TOGGLE_COMMENTS');
+    socket.off('SERVER_RETURN_PIN_COMMENT');
+    socket.off('SERVER_RETURN_UNPIN_COMMENT');
 
     socket.on('SERVER_RETURN_NEW_COMMENT', (data) => {
         console.log('SERVER_RETURN_NEW_COMMENT:', data);
@@ -79,6 +85,14 @@ export const registerPostCommentSocketEvents = ({
         console.log('SERVER_RETURN_TOGGLE_COMMENTS:', data);
         onToggleComments?.(data);
     });
+
+    socket.on('SERVER_RETURN_PIN_COMMENT', (data) => {
+        onPinComment?.(data);
+    });
+
+    socket.on('SERVER_RETURN_UNPIN_COMMENT', (data) => {
+        onUnpinComment?.(data);
+    });
 };
 
 export const unregisterPostCommentSocketEvents = () => {
@@ -88,8 +102,12 @@ export const unregisterPostCommentSocketEvents = () => {
 
     socket.off('SERVER_RETURN_NEW_COMMENT');
     socket.off('SERVER_RETURN_UPDATE_COMMENT');
+    socket.off('SERVER_RETURN_PIN_COMMENT');
+    socket.off('SERVER_RETURN_UNPIN_COMMENT');
     socket.off('SERVER_RETURN_PENDING_DELETE_COMMENT');
     socket.off('SERVER_RETURN_UNDO_DELETE_COMMENT');
     socket.off('SERVER_RETURN_TOXIC_RAID_WARNING');
     socket.off('SERVER_RETURN_TOGGLE_COMMENTS');
+    socket.off('SERVER_RETURN_PIN_COMMENT');
+    socket.off('SERVER_RETURN_UNPIN_COMMENT');
 };

@@ -23,6 +23,7 @@ import {
 import { TOGGLE_THEME } from '../../redux/themeSlice';
 import { LOGOUT } from '../../redux/userSlice';
 import { getMyAdminPermissions } from '../../services/adminServices';
+import ErrorPage from '../../pages/Error';
 
 export const AdminThemeContext = createContext({ isDark: false, toggleTheme: () => { } });
 export const useAdminTheme = () => useContext(AdminThemeContext);
@@ -51,12 +52,18 @@ function AdminLayout({ children }) {
     const [isSuperAdmin, setIsSuperAdmin] = useState(false);
     const [roleInfo, setRoleInfo] = useState(null);
     const [permissionsLoaded, setPermissionsLoaded] = useState(false);
+    const [isNotAdmin, setIsNotAdmin] = useState(!currentUser || currentUser.role !== 'admin');
 
     useEffect(() => {
         setIsDark(reduxTheme === 'dark' || reduxTheme === true);
     }, [reduxTheme]);
 
     useEffect(() => {
+        if (!currentUser || currentUser.role !== 'admin') {
+            setIsNotAdmin(true);
+            setPermissionsLoaded(true);
+            return;
+        }
         let mounted = true;
         const fetchMyPerms = async () => {
             try {
@@ -65,9 +72,15 @@ function AdminLayout({ children }) {
                     setPermissions(Array.isArray(res.data.permissions) ? res.data.permissions : []);
                     setIsSuperAdmin(Boolean(res.data.isSuperAdmin));
                     setRoleInfo(res.data.roleInfo || null);
+                    setIsNotAdmin(false);
+                } else if (mounted && (res?.code === 403 || res?.code === 401)) {
+                    setIsNotAdmin(true);
                 }
             } catch (err) {
-                // Keep fallback if network error occurs
+                const status = err?.response?.status;
+                if (mounted && (status === 403 || status === 401)) {
+                    setIsNotAdmin(true);
+                }
             } finally {
                 if (mounted) setPermissionsLoaded(true);
             }
@@ -76,7 +89,7 @@ function AdminLayout({ children }) {
         return () => {
             mounted = false;
         };
-    }, []);
+    }, [currentUser]);
 
     const hasPermission = (permKey) => {
         if (!permKey) return true;
@@ -226,6 +239,24 @@ function AdminLayout({ children }) {
     const { title, subtitle } = getPageTitle();
     const currentRequiredPermission = getRequiredPermissionForPath(location.pathname);
     const isRouteAuthorized = !permissionsLoaded || isSuperAdmin || !currentRequiredPermission || permissions.includes(currentRequiredPermission);
+
+    if (isNotAdmin) {
+        return (
+            <ErrorPage
+                code="403"
+                title="KHÔNG CÓ QUYỀN TRUY CẬP"
+                subTitle="Trang quản trị chỉ dành cho tài khoản Quản trị viên. Vui lòng quay lại trang chủ."
+            />
+        );
+    }
+
+    if (!permissionsLoaded) {
+        return (
+            <div className={`flex h-screen w-screen items-center justify-center ${isDark ? 'bg-[#090d16]' : 'bg-slate-50'}`}>
+                <div className="h-9 w-9 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+            </div>
+        );
+    }
 
     return (
         <AdminThemeContext.Provider value={{ isDark, toggleTheme: handleToggleTheme }}>

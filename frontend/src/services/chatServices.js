@@ -79,3 +79,8 @@ export const reactToMessage = async (messageId, emoji) => {
     const res = await httpRequest.patch(`/chat/message/${messageId}/react`, { emoji });
     return res.data;
 };
+
+export const editMessage = async (messageId, content) => {
+    const res = await httpRequest.patch(`/chat/message/${messageId}/edit`, { content });
+    return res.data;
+};

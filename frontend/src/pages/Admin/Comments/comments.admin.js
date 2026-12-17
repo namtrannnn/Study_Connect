@@ -239,8 +239,8 @@ function CommentsAdmin() {
                         placeholder="Tìm kiếm nội dung bình luận..."
                         className={`h-11 w-full rounded-2xl border pl-11 pr-4 text-xs font-medium outline-none transition ${
                             isDark
-                                ? 'border-white/10 bg-white/5 text-white focus:border-indigo-500 placeholder:text-gray-500'
-                                : 'border-slate-200 bg-slate-50 text-slate-900 focus:border-indigo-500 placeholder:text-slate-400'
+                                ? 'border-white/10 bg-white/5 text-white focus:border-blue-500 placeholder:text-gray-500'
+                                : 'border-slate-200 bg-slate-50 text-slate-900 focus:border-blue-500 placeholder:text-slate-400'
                         }`}
                     />
                 </div>
@@ -259,7 +259,7 @@ function CommentsAdmin() {
                                 onClick={() => setTypeFilter(item.id)}
                                 className={`rounded-xl px-3 py-1.5 font-semibold transition ${
                                     typeFilter === item.id
-                                        ? 'bg-indigo-600 text-white shadow-md'
+                                        ? 'bg-blue-600 text-white shadow-md'
                                         : isDark
                                         ? 'text-gray-400 hover:text-white'
                                         : 'text-slate-600 hover:text-slate-900'
@@ -339,7 +339,7 @@ function CommentsAdmin() {
                             {loading ? (
                                 <tr>
                                     <td colSpan="5" className="py-12 text-center text-gray-400">
-                                        <Loader2 className="mx-auto h-8 w-8 animate-spin text-indigo-500" />
+                                        <Loader2 className="mx-auto h-8 w-8 animate-spin text-blue-500" />
                                         <p className="mt-2 font-medium">Đang tải danh sách bình luận...</p>
                                     </td>
                                 </tr>
@@ -389,7 +389,7 @@ function CommentsAdmin() {
 
                                             <td className="px-6 py-4 font-medium max-w-xs">
                                                 {isReply && (
-                                                    <div className="flex items-center gap-1 text-[10px] font-bold text-indigo-400 mb-0.5">
+                                                    <div className="flex items-center gap-1 text-[10px] font-bold text-blue-400 mb-0.5">
                                                         <CornerDownRight className="h-3 w-3" />
                                                         Phản hồi {c.replyToUser?.fullName ? `@${c.replyToUser.username}` : ''}
                                                     </div>
@@ -424,7 +424,7 @@ function CommentsAdmin() {
                                                     <button
                                                         type="button"
                                                         onClick={() => handleOpenPostDetail(c.post_id)}
-                                                        className="flex items-center gap-1 font-semibold text-indigo-400 hover:text-indigo-300 hover:underline text-left truncate max-w-xs"
+                                                        className="flex items-center gap-1 font-semibold text-blue-400 hover:text-blue-300 hover:underline text-left truncate max-w-xs"
                                                         title="Bấm để xem bài viết gốc"
                                                     >
                                                         <span className="truncate">{postTitle}</span>
@@ -457,7 +457,7 @@ function CommentsAdmin() {
                                                     <button
                                                         type="button"
                                                         onClick={() => setSelectedCommentDetail(c)}
-                                                        className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-500 transition hover:bg-indigo-500/20"
+                                                        className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-500/10 text-blue-500 transition hover:bg-blue-500/20"
                                                         title="Xem chi tiết"
                                                     >
                                                         <Eye className="h-4 w-4" />
@@ -509,7 +509,7 @@ function CommentsAdmin() {
                                 <img
                                     src={selectedCommentDetail.user_id?.avatar || 'https://via.placeholder.com/150'}
                                     alt="Avatar"
-                                    className="h-11 w-11 rounded-2xl object-cover ring-2 ring-indigo-500/50 shadow-lg"
+                                    className="h-11 w-11 rounded-2xl object-cover ring-2 ring-blue-500/50 shadow-lg"
                                 />
                                 <div>
                                     <h4 className="font-bold text-sm">{selectedCommentDetail.user_id?.fullName}</h4>
@@ -532,9 +532,9 @@ function CommentsAdmin() {
 
                         {/* Parent comment indicator if it's a reply */}
                         {selectedCommentDetail.parentComment && (
-                            <div className="rounded-2xl bg-indigo-500/10 border border-indigo-500/20 p-3.5 space-y-2 text-xs text-indigo-300">
+                            <div className="rounded-2xl bg-blue-500/10 border border-blue-500/20 p-3.5 space-y-2 text-xs text-blue-300">
                                 <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-2 font-bold text-indigo-400">
+                                    <div className="flex items-center gap-2 font-bold text-blue-400">
                                         <CornerDownRight className="h-4 w-4 shrink-0" />
                                         <span>Đang phản hồi bình luận của:</span>
                                     </div>
@@ -551,7 +551,7 @@ function CommentsAdmin() {
                                     )}
                                 </div>
                                 {selectedCommentDetail.parentComment?.content && (
-                                    <p className="line-clamp-3 italic opacity-90 pl-4 border-l-2 border-indigo-400/40 ml-1 text-slate-200">
+                                    <p className="line-clamp-3 italic opacity-90 pl-4 border-l-2 border-blue-400/40 ml-1 text-slate-200">
                                         "{selectedCommentDetail.parentComment.content}"
                                     </p>
                                 )}
@@ -619,7 +619,7 @@ function CommentsAdmin() {
 
                                     <div>
                                         <span className="text-[10px] text-gray-400 block mb-0.5">Công nghệ kiểm tra:</span>
-                                        <span className="font-bold text-xs text-indigo-400">
+                                        <span className="font-bold text-xs text-blue-400">
                                             {selectedCommentDetail.moderation.engine === 'visobert' ? 'ViSoBERT (AI Deep Learning)' : 'Local Regex Engine (0ms)'}
                                         </span>
                                     </div>
@@ -634,7 +634,7 @@ function CommentsAdmin() {
                                             isDark ? 'border-white/10' : 'border-slate-200'
                                         }`}>
                                             <div className="flex items-center gap-2">
-                                                <span className="h-2 w-2 rounded-full bg-indigo-400 animate-pulse" />
+                                                <span className="h-2 w-2 rounded-full bg-blue-400 animate-pulse" />
                                                 <span className={`text-xs font-black uppercase tracking-wider ${
                                                     isDark ? 'text-white' : 'text-slate-900'
                                                 }`}>
@@ -695,9 +695,9 @@ function CommentsAdmin() {
 
                                         {selectedCommentDetail.moderation.details.explanation && (
                                             <div className={`rounded-xl border p-3.5 text-xs leading-relaxed font-semibold shadow-sm ${
-                                                isDark ? 'bg-indigo-950/60 border-indigo-500/40 text-indigo-100' : 'bg-indigo-50/90 border-indigo-200 text-indigo-950'
+                                                isDark ? 'bg-blue-950/60 border-blue-500/40 text-blue-100' : 'bg-blue-50/90 border-blue-200 text-blue-950'
                                             }`}>
-                                                <span className={`font-black mr-1.5 ${isDark ? 'text-indigo-300' : 'text-indigo-600'}`}>💡 Giải trình:</span>
+                                                <span className={`font-black mr-1.5 ${isDark ? 'text-blue-300' : 'text-blue-600'}`}>💡 Giải trình:</span>
                                                 {selectedCommentDetail.moderation.details.explanation}
                                             </div>
                                         )}
@@ -770,11 +770,11 @@ function CommentsAdmin() {
                                 }`}
                             >
                                 <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-1.5 font-bold text-indigo-400">
+                                    <div className="flex items-center gap-1.5 font-bold text-blue-400">
                                         <FileText className="h-4 w-4" />
                                         <span>Thuộc Bài viết:</span>
                                     </div>
-                                    <span className="flex items-center gap-1 text-[11px] font-bold text-indigo-500 group-hover:underline">
+                                    <span className="flex items-center gap-1 text-[11px] font-bold text-blue-500 group-hover:underline">
                                         Xem chi tiết bài viết <ExternalLink className="h-3 w-3" />
                                     </span>
                                 </div>

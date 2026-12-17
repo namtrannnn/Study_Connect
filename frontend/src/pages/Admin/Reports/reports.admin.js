@@ -94,18 +94,18 @@ function ReportsAdmin() {
             <div
                 className={`flex flex-wrap items-center justify-between gap-4 rounded-3xl border p-6 backdrop-blur-xl ${
                     isDark
-                        ? 'border-indigo-500/30 bg-gradient-to-r from-indigo-950/40 via-[#0f172a]/90 to-purple-950/40'
-                        : 'border-indigo-200 bg-gradient-to-r from-indigo-50 via-white to-purple-50 shadow-sm'
+                        ? 'border-blue-500/30 bg-gradient-to-r from-blue-950/40 via-[#0f172a]/90 to-sky-950/40'
+                        : 'border-blue-200 bg-gradient-to-r from-blue-50 via-white to-sky-50 shadow-sm'
                 }`}
             >
                 <div className="flex items-center gap-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-500/20 text-indigo-500 border border-indigo-500/30">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-500/20 text-blue-500 border border-blue-500/30">
                         <Bot className="h-6 w-6" />
                     </div>
                     <div>
                         <h3 className={`text-base font-bold flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
                             Trung tâm Báo cáo & Kiểm duyệt AI Gemini
-                            <span className="rounded-full bg-indigo-500/20 px-2.5 py-0.5 text-[10px] font-extrabold text-indigo-500 border border-indigo-500/30">
+                            <span className="rounded-full bg-blue-500/20 px-2.5 py-0.5 text-[10px] font-extrabold text-blue-500 border border-blue-500/30">
                                 AI POWERED
                             </span>
                         </h3>
@@ -128,7 +128,7 @@ function ReportsAdmin() {
                             onClick={() => setStatusFilter(item.id)}
                             className={`rounded-xl px-3.5 py-1.5 transition ${
                                 statusFilter === item.id
-                                    ? 'bg-indigo-600 text-white shadow-md'
+                                    ? 'bg-blue-600 text-white shadow-md'
                                     : isDark
                                     ? 'text-gray-400 hover:text-white'
                                     : 'text-slate-600 hover:text-slate-900'
@@ -143,7 +143,7 @@ function ReportsAdmin() {
             {/* Reports List */}
             {loading ? (
                 <div className="flex h-64 flex-col items-center justify-center text-sm text-gray-400">
-                    <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
+                    <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
                     <p className="mt-2 font-medium">Đang tải danh sách báo cáo...</p>
                 </div>
             ) : reports.length === 0 ? (
@@ -245,7 +245,7 @@ function ReportsAdmin() {
                                                     <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold border ${
                                                         report.target_type === 'post'
                                                             ? 'bg-blue-500/10 text-blue-500 border-blue-500/20'
-                                                            : 'bg-purple-500/10 text-purple-500 border-purple-500/20'
+                                                            : 'bg-sky-500/10 text-sky-500 border-sky-500/20'
                                                     }`}>
                                                         {report.target_type === 'post' ? 'Bài viết' : report.target_type === 'comment' ? 'Bình luận' : 'Người dùng'}
                                                     </span>
@@ -298,9 +298,9 @@ function ReportsAdmin() {
                                 )}
 
                                 {/* Gemini AI Analysis Box */}
-                                <div className={`rounded-2xl border p-4 space-y-2 ${isDark ? 'border-indigo-500/30 bg-indigo-950/30' : 'border-indigo-200 bg-indigo-50/50'}`}>
+                                <div className={`rounded-2xl border p-4 space-y-2 ${isDark ? 'border-blue-500/30 bg-blue-950/30' : 'border-blue-200 bg-blue-50/50'}`}>
                                     <div className="flex items-center justify-between">
-                                        <div className="flex items-center gap-2 text-xs font-bold text-indigo-500">
+                                        <div className="flex items-center gap-2 text-xs font-bold text-blue-500">
                                             <Sparkles className="h-4 w-4" /> Kết quả đánh giá từ Gemini AI:
                                         </div>
                                         {!ai.toxicScore && !ai.analyzedAt ? (
@@ -308,21 +308,21 @@ function ReportsAdmin() {
                                                 type="button"
                                                 disabled={isAnalyzing}
                                                 onClick={() => handleAnalyzeAI(report._id)}
-                                                className="flex items-center gap-1.5 rounded-xl border border-indigo-500/40 bg-indigo-600 px-3 py-1 text-xs font-bold text-white shadow transition hover:bg-indigo-700 disabled:opacity-50"
+                                                className="flex items-center gap-1.5 rounded-xl border border-blue-500/40 bg-blue-600 px-3 py-1 text-xs font-bold text-white shadow transition hover:bg-blue-700 disabled:opacity-50"
                                             >
                                                 {isAnalyzing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Bot className="h-3.5 w-3.5" />}
                                                 Phân tích AI ngay
                                             </button>
                                         ) : (
                                             <div className="flex items-center gap-2">
-                                                <span className="text-[11px] font-semibold text-indigo-500">
+                                                <span className="text-[11px] font-semibold text-blue-500">
                                                     Tỷ lệ vi phạm: <strong className="text-rose-500">{ai.toxicScore}%</strong>
                                                 </span>
                                                 <button
                                                     type="button"
                                                     disabled={isAnalyzing}
                                                     onClick={() => handleAnalyzeAI(report._id)}
-                                                    className="flex items-center gap-1 rounded-lg border border-indigo-500/30 px-2 py-1 text-[11px] font-bold text-indigo-400 transition hover:bg-indigo-500/10 disabled:opacity-50"
+                                                    className="flex items-center gap-1 rounded-lg border border-blue-500/30 px-2 py-1 text-[11px] font-bold text-blue-400 transition hover:bg-blue-500/10 disabled:opacity-50"
                                                 >
                                                     {isAnalyzing ? <Loader2 className="h-3 w-3 animate-spin" /> : <Bot className="h-3 w-3" />}
                                                     Phân tích lại
@@ -333,9 +333,9 @@ function ReportsAdmin() {
 
                                     {ai.summary && (
                                         <div className={`text-xs font-medium ${isDark ? 'text-gray-300' : 'text-slate-700'}`}>
-                                            <p><strong className="text-indigo-500">Tóm tắt lý do:</strong> {ai.summary}</p>
+                                            <p><strong className="text-blue-500">Tóm tắt lý do:</strong> {ai.summary}</p>
                                             <p className="mt-1">
-                                                <strong className="text-indigo-500">Gợi ý hành động:</strong>{' '}
+                                                <strong className="text-blue-500">Gợi ý hành động:</strong>{' '}
                                                 <span className="text-amber-500 font-bold uppercase">{ai.suggestedAction}</span>
                                             </p>
                                         </div>
