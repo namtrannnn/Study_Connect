@@ -135,11 +135,25 @@ module.exports = (socket) => {
         return socket.emit("SERVER_CHAT_ERROR", { message: "Tin nhắn không được để trống" });
       }
 
+      const rawReplyTo = data.reply_to || data.replyTo || null;
+      let replyToDoc = null;
+      if (rawReplyTo && require("mongoose").Types.ObjectId.isValid(rawReplyTo)) {
+        replyToDoc = await Chat.findOne({
+          _id: rawReplyTo,
+          room_chat_id: roomChatId,
+          deleted: false,
+        })
+          .select("_id content images revoked user_id")
+          .populate("user_id", "fullName username avatar")
+          .lean();
+      }
+
       const chat = await Chat.create({
         user_id: myUserId,
         room_chat_id: roomChatId,
         content: content || "",
         images,
+        reply_to: replyToDoc ? replyToDoc._id : null,
       });
 
       const bulkOps = [];
@@ -219,6 +233,7 @@ module.exports = (socket) => {
         room_chat_id: roomChatId,
         content: chat.content,
         images,
+        reply_to: replyToDoc || null,
         createdAt: chat.createdAt,
         sender: {
           _id: socket.user._id,

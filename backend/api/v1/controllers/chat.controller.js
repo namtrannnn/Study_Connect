@@ -271,3 +271,75 @@ module.exports.reactToMessage = async (req, res) => {
     return res.status(500).json({ code: 500, message: "FAILED!" });
   }
 };
+
+// [PATCH] /api/v1/chat/message/:messageId/edit
+module.exports.editMessage = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const { messageId } = req.params;
+    const { content } = req.body;
+
+    if (!mongoose.Types.ObjectId.isValid(messageId)) {
+      return res.status(400).json({ code: 400, message: "messageId không hợp lệ" });
+    }
+
+    const trimmedContent = typeof content === "string" ? content.trim() : "";
+    if (!trimmedContent) {
+      return res.status(400).json({ code: 400, message: "Nội dung tin nhắn không được để trống" });
+    }
+
+    const message = await Chat.findOne({
+      _id: messageId,
+      user_id: userId,
+      deleted: false,
+      revoked: { $ne: true },
+    });
+
+    if (!message) {
+      return res.status(404).json({ code: 404, message: "Không tìm thấy tin nhắn hoặc bạn không có quyền chỉnh sửa" });
+    }
+
+    if (message.type === "system") {
+      return res.status(400).json({ code: 400, message: "Không thể chỉnh sửa tin nhắn hệ thống" });
+    }
+
+    message.editHistory.push({
+      oldContent: message.content || "",
+      editedAt: new Date(),
+    });
+    message.content = trimmedContent;
+    message.edited = true;
+    message.editedAt = new Date();
+    await message.save();
+
+    const room = await RoomChat.findById(message.room_chat_id).select("lastMessage").lean();
+    if (room?.lastMessage?.message_id?.toString() === message._id.toString()) {
+      await RoomChat.updateOne(
+        { _id: message.room_chat_id },
+        { $set: { "lastMessage.content": message.content } },
+      );
+    }
+
+    global._io?.to(message.room_chat_id.toString()).emit("SERVER_MESSAGE_EDITED", {
+      messageId: message._id,
+      roomId: message.room_chat_id,
+      content: message.content,
+      edited: true,
+      editedAt: message.editedAt,
+    });
+
+    return res.status(200).json({
+      code: 200,
+      message: "Đã chỉnh sửa tin nhắn",
+      data: {
+        _id: message._id,
+        content: message.content,
+        edited: message.edited,
+        editedAt: message.editedAt,
+      },
+    });
+  } catch (error) {
+    console.error("editMessage error:", error);
+    return res.status(500).json({ code: 500, message: "FAILED!" });
+  }
+};

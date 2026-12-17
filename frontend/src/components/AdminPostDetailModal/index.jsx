@@ -287,7 +287,7 @@ function AdminPostDetailModal({ post, onClose, onUpdatePost }) {
                         <img
                             src={postAuthor?.avatar || 'https://via.placeholder.com/150'}
                             alt="Avatar"
-                            className="h-11 w-11 rounded-2xl object-cover ring-2 ring-indigo-500/50 shadow-lg"
+                            className="h-11 w-11 rounded-2xl object-cover ring-2 ring-blue-500/50 shadow-lg"
                         />
                         <div>
                             <h4 className="font-bold text-sm">{postAuthor?.fullName || 'Tác giả'}</h4>
@@ -315,7 +315,7 @@ function AdminPostDetailModal({ post, onClose, onUpdatePost }) {
                 </div>
 
                 {/* Title */}
-                {postData.title && <h3 className="text-base font-bold text-indigo-500">{postData.title}</h3>}
+                {postData.title && <h3 className="text-base font-bold text-blue-500">{postData.title}</h3>}
 
                 {/* Content */}
                 {postData.content && postData.content.trim() ? (
@@ -323,7 +323,7 @@ function AdminPostDetailModal({ post, onClose, onUpdatePost }) {
                         {postData.content}
                     </div>
                 ) : !hasTextContent && postImages.length > 0 ? (
-                    <div className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-500/10 px-3 py-1.5 text-xs font-semibold text-indigo-400 border border-indigo-500/20">
+                    <div className="inline-flex items-center gap-1.5 rounded-xl bg-blue-500/10 px-3 py-1.5 text-xs font-semibold text-blue-400 border border-blue-500/20">
                         <ImageIconSimple className="h-4 w-4" />
                         Bài viết chỉ bao gồm hình ảnh ({postImages.length} ảnh)
                     </div>
@@ -333,7 +333,7 @@ function AdminPostDetailModal({ post, onClose, onUpdatePost }) {
                 {postData.hashtags && postData.hashtags.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                         {postData.hashtags.map((tag, i) => (
-                            <span key={i} className="flex items-center gap-1 text-[11px] font-semibold text-indigo-400 bg-indigo-500/10 px-2 py-1 rounded-lg border border-indigo-500/20">
+                            <span key={i} className="flex items-center gap-1 text-[11px] font-semibold text-blue-400 bg-blue-500/10 px-2 py-1 rounded-lg border border-blue-500/20">
                                 <Hash className="h-3 w-3" />
                                 {tag}
                             </span>
@@ -359,7 +359,7 @@ function AdminPostDetailModal({ post, onClose, onUpdatePost }) {
                                         type="button"
                                         onClick={() => setModalImageIdx(idx)}
                                         className={`shrink-0 h-14 w-14 rounded-xl overflow-hidden border-2 transition ${
-                                            modalImageIdx === idx ? 'border-indigo-500 ring-2 ring-indigo-500/30' : 'border-transparent opacity-60 hover:opacity-100'
+                                            modalImageIdx === idx ? 'border-blue-500 ring-2 ring-blue-500/30' : 'border-transparent opacity-60 hover:opacity-100'
                                         }`}
                                     >
                                         <img src={img?.url || img} alt="" className="h-full w-full object-cover" />
@@ -547,7 +547,7 @@ function AdminPostDetailModal({ post, onClose, onUpdatePost }) {
                                                             <button
                                                                 type="button"
                                                                 onClick={() => toggleExpandReplies(root._id)}
-                                                                className="flex items-center gap-1 text-indigo-400 hover:text-indigo-300 font-bold ml-1"
+                                                                className="flex items-center gap-1 text-blue-400 hover:text-blue-300 font-bold ml-1"
                                                             >
                                                                 {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                                                                 <span>{isExpanded ? 'Ẩn phản hồi' : `${repliesList.length || root.repliesCount} phản hồi`}</span>
@@ -559,7 +559,7 @@ function AdminPostDetailModal({ post, onClose, onUpdatePost }) {
 
                                             {/* Child Replies Thread (Indented) */}
                                             {isExpanded && repliesList.length > 0 && (
-                                                <div className="pl-9 space-y-2 border-l-2 border-indigo-500/20 ml-4 pt-1">
+                                                <div className="pl-9 space-y-2 border-l-2 border-blue-500/20 ml-4 pt-1">
                                                     {repliesList.map((reply) => {
                                                         const isReplyHidden = reply.status === 'hidden';
 
@@ -578,7 +578,7 @@ function AdminPostDetailModal({ post, onClose, onUpdatePost }) {
                                                                         <div className="flex items-center gap-1.5 mb-0.5">
                                                                             <span className="font-extrabold text-[11px]">{reply.user?.fullName || 'Người dùng'}</span>
                                                                             {reply.replyToUser && (
-                                                                                <span className="text-[10px] text-indigo-400 font-semibold flex items-center gap-0.5">
+                                                                                <span className="text-[10px] text-blue-400 font-semibold flex items-center gap-0.5">
                                                                                     <CornerDownRight className="h-2.5 w-2.5" />@{reply.replyToUser.username}
                                                                                 </span>
                                                                             )}

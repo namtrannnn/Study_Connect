@@ -32,6 +32,7 @@ import {
     Moon,
     KeyRound,
     MoreHorizontal,
+    Trash2,
 } from 'lucide-react';
 import { LOGOUT } from '../../../redux/userSlice';
 import { TOGGLE_THEME } from '../../../redux/themeSlice';
@@ -49,7 +50,7 @@ import * as ProfileServices from '../../../services/ProfileServices';
 import * as FriendServices from '../../../services/friend.services';
 import * as PostServices from '../../../services/posts.services';
 import { getOrCreateFriendRoom } from '../../../services/chatServices';
-import { getUserHighlights, getUserActiveStories } from '../../../services/story.services';
+import { getUserHighlights, getUserActiveStories, deleteHighlight } from '../../../services/story.services';
 import httpRequest from '../../../config/axios';
 
 /* ────────────────────────── Main Component ────────────────────────── */
@@ -124,6 +125,8 @@ export default function ProfilePage() {
     const [showCreateHighlightModal, setShowCreateHighlightModal] = useState(false);
     const [selectedArchiveStories, setSelectedArchiveStories] = useState([]);
     const [activeHighlight, setActiveHighlight] = useState(null);
+    const [confirmDeleteHighlight, setConfirmDeleteHighlight] = useState(null);
+    const [deletingHighlight, setDeletingHighlight] = useState(false);
 
     // Active 24h Stories State
     const [activeStories, setActiveStories] = useState([]);
@@ -217,6 +220,25 @@ export default function ProfilePage() {
     const handleHighlightDeleted = (deletedId) => {
         setHighlights((prev) => prev.filter((h) => h._id !== deletedId));
         setActiveHighlight(null);
+    };
+
+    const handleConfirmDeleteHighlight = async () => {
+        if (!confirmDeleteHighlight) return;
+        try {
+            setDeletingHighlight(true);
+            const res = await deleteHighlight(confirmDeleteHighlight._id);
+            if (res?.code === 200) {
+                toast.success('Đã xóa tin nổi bật');
+                handleHighlightDeleted(confirmDeleteHighlight._id);
+                setConfirmDeleteHighlight(null);
+            } else {
+                toast.error(res?.message || 'Không thể xóa tin nổi bật');
+            }
+        } catch (err) {
+            toast.error('Có lỗi xảy ra khi xóa tin nổi bật');
+        } finally {
+            setDeletingHighlight(false);
+        }
     };
 
     useEffect(() => {
@@ -956,44 +978,59 @@ export default function ProfilePage() {
                                 {highlights.map((item) => {
                                     const isEmpty = !item.stories || item.stories.length === 0;
                                     return (
-                                    <button
-                                        key={item._id}
-                                        type="button"
-                                        onClick={() => {
-                                            if (isEmpty) {
-                                                toast.info(
-                                                    isOwnProfile
-                                                        ? `Tin nổi bật "${item.title}" không còn story nào (đã bị xóa). Bạn có thể xóa tin nổi bật này.`
-                                                        : `Tin nổi bật "${item.title}" hiện không có story nào.`,
-                                                    { autoClose: 4000 }
-                                                );
-                                                return;
-                                            }
-                                            setActiveHighlight(item);
-                                        }}
-                                        className={`group flex flex-col items-center gap-1.5 shrink-0 py-0.5 overflow-visible ${isEmpty ? 'opacity-50' : ''}`}
-                                    >
-                                        <div className={`relative p-[3px] rounded-full transition-transform duration-200 group-hover:scale-105 shrink-0 ${isEmpty ? 'bg-gray-400' : 'bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600'}`}>
-                                            <img
-                                                src={
-                                                    item.coverImage ||
-                                                    item.stories?.[0]?.mediaUrl ||
-                                                    item.stories?.[0]?.media?.url ||
-                                                    'https://res.cloudinary.com/dn2u3dcrh/image/upload/v1778744158/users/user_somhbs.png'
+                                    <div key={item._id} className="group relative flex flex-col items-center gap-1.5 shrink-0 py-0.5 overflow-visible">
+                                        {isOwnProfile && (
+                                            <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setConfirmDeleteHighlight(item);
+                                                }}
+                                                title={`Xóa tin nổi bật "${item.title}"`}
+                                                className={`absolute -top-0.5 -right-0.5 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-rose-500 text-white shadow-md ring-2 ring-white dark:ring-[#18181b] transition hover:bg-rose-600 ${
+                                                    isEmpty ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                                                }`}
+                                            >
+                                                <X className="h-3 w-3 stroke-[2.5]" />
+                                            </button>
+                                        )}
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                if (isEmpty) {
+                                                    if (isOwnProfile) {
+                                                        setConfirmDeleteHighlight(item);
+                                                    } else {
+                                                        toast.info(`Tin nổi bật "${item.title}" hiện không có story nào.`, { autoClose: 4000 });
+                                                    }
+                                                    return;
                                                 }
-                                                alt={item.title}
-                                                className="h-16 w-16 rounded-full border-2 border-white object-cover dark:border-[#18181b] shrink-0"
-                                            />
-                                            {isEmpty && (
-                                                <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40">
-                                                    <span className="text-white text-lg">⚠️</span>
-                                                </div>
-                                            )}
-                                        </div>
-                                        <span className="max-w-[70px] truncate text-[11px] font-semibold text-gray-800 dark:text-gray-200">
-                                            {item.title}
-                                        </span>
-                                    </button>
+                                                setActiveHighlight(item);
+                                            }}
+                                            className={`flex flex-col items-center gap-1.5 ${isEmpty ? 'opacity-60' : ''}`}
+                                        >
+                                            <div className={`relative p-[3px] rounded-full transition-transform duration-200 group-hover:scale-105 shrink-0 ${isEmpty ? 'bg-gray-400' : 'bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600'}`}>
+                                                <img
+                                                    src={
+                                                        item.coverImage ||
+                                                        item.stories?.[0]?.mediaUrl ||
+                                                        item.stories?.[0]?.media?.url ||
+                                                        'https://res.cloudinary.com/dn2u3dcrh/image/upload/v1778744158/users/user_somhbs.png'
+                                                    }
+                                                    alt={item.title}
+                                                    className="h-16 w-16 rounded-full border-2 border-white object-cover dark:border-[#18181b] shrink-0"
+                                                />
+                                                {isEmpty && (
+                                                    <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40">
+                                                        <span className="text-white text-lg">⚠️</span>
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <span className="max-w-[70px] truncate text-[11px] font-semibold text-gray-800 dark:text-gray-200">
+                                                {item.title}
+                                            </span>
+                                        </button>
+                                    </div>
                                     );
                                 })}
                             </div>
@@ -1630,6 +1667,43 @@ export default function ProfilePage() {
                 }}
             />
         </div>
+
+        {/* Confirm xóa tin nổi bật */}
+        {confirmDeleteHighlight && (
+            <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" onClick={() => !deletingHighlight && setConfirmDeleteHighlight(null)}>
+                <div className="w-full max-w-sm rounded-3xl border border-gray-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#18181b]" onClick={e => e.stopPropagation()}>
+                    <div className="flex items-center gap-3 mb-4">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-red-50 dark:bg-red-900/20">
+                            <Trash2 className="h-5 w-5 text-red-500" />
+                        </div>
+                        <div>
+                            <h3 className="text-sm font-bold text-gray-900 dark:text-white">Xóa tin nổi bật</h3>
+                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                Bạn có chắc chắn muốn xóa tin nổi bật <strong>"{confirmDeleteHighlight.title}"</strong>? Các story gốc trong kho lưu trữ sẽ không bị xóa.
+                            </p>
+                        </div>
+                    </div>
+                    <div className="flex justify-end gap-2">
+                        <button
+                            type="button"
+                            disabled={deletingHighlight}
+                            onClick={() => setConfirmDeleteHighlight(null)}
+                            className="rounded-2xl px-4 py-2 text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/15 transition disabled:opacity-50"
+                        >
+                            Hủy
+                        </button>
+                        <button
+                            type="button"
+                            disabled={deletingHighlight}
+                            onClick={handleConfirmDeleteHighlight}
+                            className="rounded-2xl px-4 py-2 text-xs font-bold bg-red-600 text-white hover:bg-red-700 transition disabled:opacity-50"
+                        >
+                            {deletingHighlight ? 'Đang xóa...' : 'Xóa'}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        )}
 
         {/* Confirm xóa bộ sưu tập */}
         {confirmDeleteCollectionId && (

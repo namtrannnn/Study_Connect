@@ -34,14 +34,14 @@ function LogsAdmin() {
     const actionPillStyle = (action) => {
         if (action.includes('ban') || action.includes('delete')) return 'bg-rose-500/20 text-rose-500 border-rose-500/30';
         if (action.includes('hide') || action.includes('blacklist')) return 'bg-amber-500/20 text-amber-500 border-amber-500/30';
-        return 'bg-indigo-500/20 text-indigo-500 border-indigo-500/30';
+        return 'bg-blue-500/20 text-blue-500 border-blue-500/30';
     };
 
     return (
         <div className="space-y-6">
             <div className={`flex items-center justify-between gap-4 rounded-3xl border p-6 backdrop-blur-xl ${isDark ? 'border-white/10 bg-[#0f172a]/80' : 'border-slate-200 bg-white shadow-sm'}`}>
                 <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-500/20 text-indigo-500">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-500/20 text-blue-500">
                         <History className="h-5 w-5" />
                     </div>
                     <div>
@@ -58,7 +58,7 @@ function LogsAdmin() {
             <div className={`overflow-hidden rounded-3xl border backdrop-blur-xl shadow-2xl ${isDark ? 'border-white/10 bg-[#0f172a]/80' : 'border-slate-200 bg-white'}`}>
                 {loading ? (
                     <div className="py-16 text-center text-gray-400">
-                        <Loader2 className="mx-auto h-8 w-8 animate-spin text-indigo-500" />
+                        <Loader2 className="mx-auto h-8 w-8 animate-spin text-blue-500" />
                         <p className="mt-2 font-medium">Đang tải nhật ký thao tác...</p>
                     </div>
                 ) : logs.length === 0 ? (
@@ -74,7 +74,7 @@ function LogsAdmin() {
                                         <img
                                             src={admin?.avatar || 'https://via.placeholder.com/150'}
                                             alt="Admin Avatar"
-                                            className="h-10 w-10 shrink-0 rounded-2xl object-cover ring-2 ring-indigo-500/40"
+                                            className="h-10 w-10 shrink-0 rounded-2xl object-cover ring-2 ring-blue-500/40"
                                         />
                                         <div className="min-w-0">
                                             <div className="flex items-center gap-2 flex-wrap">

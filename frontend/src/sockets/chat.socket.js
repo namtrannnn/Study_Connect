@@ -17,7 +17,7 @@ export const leaveChatRoom = (roomId) => {
     socket.emit('CLIENT_LEAVE_ROOM', roomId);
 };
 
-export const sendChatMessage = ({ roomChatId, content, images = [] }) => {
+export const sendChatMessage = ({ roomChatId, content, images = [], reply_to = null }) => {
     const socket = getSocket();
 
     if (!socket) {
@@ -29,6 +29,7 @@ export const sendChatMessage = ({ roomChatId, content, images = [] }) => {
         roomChatId,
         content,
         images,
+        reply_to,
     });
 };
 
@@ -68,6 +69,7 @@ export const registerChatSocketEvents = ({
     onRoomDeletedForMe,
     onMessageRevoked,
     onMessageReacted,
+    onMessageEdited,
 } = {}) => {
     const socket = getSocket();
 
@@ -95,6 +97,7 @@ export const registerChatSocketEvents = ({
         SERVER_ROOM_DELETED_FOR_ME: (data) => onRoomDeletedForMe?.(data),
         SERVER_MESSAGE_REVOKED: (data) => onMessageRevoked?.(data),
         SERVER_MESSAGE_REACTED: (data) => onMessageReacted?.(data),
+        SERVER_MESSAGE_EDITED: (data) => onMessageEdited?.(data),
     };
 
     Object.entries(activeListeners).forEach(([event, handler]) => {

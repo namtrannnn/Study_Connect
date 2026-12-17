@@ -83,3 +83,21 @@ export const toggleAllowComments = async (postId, allowComments) => {
     }
 };
 
+export const pinComment = async (commentId) => {
+    try {
+        const res = await httpRequest.patch(`/post/comment/pin/${commentId}`);
+        return res.data;
+    } catch (error) {
+        throw error;
+    }
+};
+
+export const unpinComment = async (commentId) => {
+    try {
+        const res = await httpRequest.patch(`/post/comment/unpin/${commentId}`);
+        return res.data;
+    } catch (error) {
+        throw error;
+    }
+};
+

@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import {
     Search,
     Shield,
-    ShieldCheck,
     Lock,
     Unlock,
     Trash2,
@@ -27,11 +26,12 @@ import {
     KeyRound,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { getAdminUsers, getAdminUserDetail, updateUserStatus, updateUserRole, softDeleteAdminUser, getAdminRoles, assignAdminUserRole } from '../../../services/adminServices';
+import { getAdminUsers, getAdminUserDetail, updateUserStatus, softDeleteAdminUser, getAdminRoles, assignAdminUserRole } from '../../../services/adminServices';
 import { useAdminTheme, useAdminPermissions } from '../../../layout/Admin/index.jsx';
 import useDebounce from '../../../hooks/useDebounce';
 import ConfirmModal from '../../../components/ConfirmModal';
 import AdminPagination from '../../../components/AdminPagination';
+import AdminSelect from '../../../components/AdminSelect';
 
 function UsersAdmin() {
     const { isDark } = useAdminTheme();
@@ -203,39 +203,6 @@ function UsersAdmin() {
         });
     };
 
-    const handleToggleRole = (user) => {
-        const isPromoting = user.role !== 'admin';
-        const newRole = isPromoting ? 'admin' : 'user';
-
-        setConfirmModal({
-            isOpen: true,
-            title: isPromoting ? 'Cấp quyền Admin' : 'Hạ quyền xuống Member',
-            message: isPromoting
-                ? `Cấp quyền ADMIN cho tài khoản "${user.fullName}" (@${user.username})? người này sẽ có full quyền quản trị.`
-                : `Hạ quyền xuống MEMBER cho tài khoản "${user.fullName}"?`,
-            confirmText: isPromoting ? 'Cấp quyền Admin' : 'Hạ quyền',
-            type: 'warning',
-            onConfirm: async () => {
-                try {
-                    setActionLoadingId(user._id);
-                    setConfirmModal({ isOpen: false });
-                    const res = await updateUserRole(user._id, newRole);
-                    if (res?.code === 200) {
-                        toast.success(res.message);
-                        setUsers((prev) => prev.map((u) => (u._id === user._id ? { ...u, role: newRole } : u)));
-                        if (selectedUserDetail?._id === user._id) {
-                            setSelectedUserDetail((prev) => (prev ? { ...prev, role: newRole } : null));
-                        }
-                    }
-                } catch (err) {
-                    toast.error(err?.response?.data?.message || 'Thao tác thất bại');
-                } finally {
-                    setActionLoadingId('');
-                }
-            },
-        });
-    };
-
     const handleDeleteUser = (user) => {
         setConfirmModal({
             isOpen: true,
@@ -283,8 +250,8 @@ function UsersAdmin() {
                         placeholder="Tìm kiếm theo tên, username, email..."
                         className={`h-11 w-full rounded-2xl border pl-11 pr-4 text-xs font-medium outline-none transition ${
                             isDark
-                                ? 'border-white/10 bg-white/5 text-white focus:border-indigo-500 placeholder:text-gray-500'
-                                : 'border-slate-200 bg-slate-50 text-slate-900 focus:border-indigo-500 placeholder:text-slate-400'
+                                ? 'border-white/10 bg-white/5 text-white focus:border-blue-500 placeholder:text-gray-500'
+                                : 'border-slate-200 bg-slate-50 text-slate-900 focus:border-blue-500 placeholder:text-slate-400'
                         }`}
                     />
                 </div>
@@ -303,7 +270,7 @@ function UsersAdmin() {
                                 onClick={() => setStatusFilter(item.id)}
                                 className={`rounded-xl px-3 py-1.5 font-semibold transition ${
                                     statusFilter === item.id
-                                        ? 'bg-indigo-600 text-white shadow-md'
+                                        ? 'bg-blue-600 text-white shadow-md'
                                         : isDark
                                         ? 'text-gray-400 hover:text-white'
                                         : 'text-slate-600 hover:text-slate-900'
@@ -326,7 +293,7 @@ function UsersAdmin() {
                                 onClick={() => setRoleFilter(item.id)}
                                 className={`rounded-xl px-3 py-1.5 font-semibold transition ${
                                     roleFilter === item.id
-                                        ? 'bg-violet-600 text-white shadow-md'
+                                        ? 'bg-blue-600 text-white shadow-md'
                                         : isDark
                                         ? 'text-gray-400 hover:text-white'
                                         : 'text-slate-600 hover:text-slate-900'
@@ -359,7 +326,7 @@ function UsersAdmin() {
                             {loading ? (
                                 <tr>
                                     <td colSpan="8" className="py-12 text-center text-gray-400">
-                                        <Loader2 className="mx-auto h-8 w-8 animate-spin text-indigo-500" />
+                                        <Loader2 className="mx-auto h-8 w-8 animate-spin text-blue-500" />
                                         <p className="mt-2 font-medium">Đang tải danh sách người dùng...</p>
                                     </td>
                                 </tr>
@@ -464,20 +431,6 @@ function UsersAdmin() {
 
                                                         {canManageUser(u) && (
                                                             <>
-                                                                {(ctxSuperAdmin || hasPermission('users.role')) && (
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={(e) => {
-                                                                            e.stopPropagation();
-                                                                            handleToggleRole(u);
-                                                                        }}
-                                                                        className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500 transition hover:bg-amber-500/20"
-                                                                        title={isAdmin ? 'Hạ quyền xuống User' : 'Nâng quyền Admin'}
-                                                                    >
-                                                                        <ShieldCheck className="h-4 w-4" />
-                                                                    </button>
-                                                                )}
-
                                                                 {(ctxSuperAdmin || hasPermission('users.lock')) && (
                                                                     <button
                                                                         type="button"
@@ -733,6 +686,40 @@ function UsersAdmin() {
                             </div>
                         </div>
 
+                        {/* RBAC Role Assignment */}
+                        {(ctxSuperAdmin || hasPermission('users.role')) && availableRoles.length > 0 && canManageUser(selectedUserDetail) && (
+                            <div className={`rounded-xl border p-3.5 ${isDark ? 'border-slate-800 bg-slate-900/50' : 'border-slate-200 bg-slate-50/70'}`}>
+                                <div className="flex items-center justify-between gap-2 mb-2">
+                                    <label className={`flex items-center gap-1.5 text-xs font-bold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                                        <KeyRound className="h-3.5 w-3.5 text-blue-500" />
+                                        Phân quyền Ma trận (RBAC Role)
+                                    </label>
+                                    {selectedUserDetail.roleId?.name && (
+                                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-600 dark:text-blue-400">
+                                            Đang giữ: {selectedUserDetail.roleId.name}
+                                        </span>
+                                    )}
+                                </div>
+                                <AdminSelect
+                                    disabled={assigningRole}
+                                    value={selectedUserDetail.roleId?._id || ''}
+                                    onChange={(val) => handleAssignRbacRole(selectedUserDetail, val)}
+                                    icon={KeyRound}
+                                    className="w-full h-10 rounded-xl"
+                                    placeholder="-- Chọn vai trò RBAC --"
+                                    options={[
+                                        { value: '', label: 'Member (Không gán vai trò RBAC)' },
+                                        ...availableRoles
+                                            .filter((r) => r.slug !== 'super_admin' || ctxSuperAdmin)
+                                            .map((r) => ({
+                                                value: r._id,
+                                                label: `${r.name} (${(r.permissions || []).length} quyền)`,
+                                            })),
+                                    ]}
+                                />
+                            </div>
+                        )}
+
                         {/* Recent Posts by this User */}
                         <div className="space-y-2.5">
                             <div className="flex items-center justify-between">
@@ -785,42 +772,6 @@ function UsersAdmin() {
                             )}
                         </div>
 
-                        {/* RBAC Role Assignment */}
-                        {(ctxSuperAdmin || hasPermission('users.role')) && availableRoles.length > 0 && canManageUser(selectedUserDetail) && (
-                            <div className={`mb-4 rounded-xl border p-3.5 ${isDark ? 'border-slate-800 bg-slate-900/50' : 'border-slate-200 bg-slate-50/70'}`}>
-                                <div className="flex items-center justify-between gap-2 mb-2">
-                                    <label className={`flex items-center gap-1.5 text-xs font-bold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-                                        <KeyRound className="h-3.5 w-3.5 text-blue-500" />
-                                        Phân quyền Ma trận (RBAC Role)
-                                    </label>
-                                    {selectedUserDetail.roleId?.name && (
-                                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-600 dark:text-blue-400">
-                                            Đang giữ: {selectedUserDetail.roleId.name}
-                                        </span>
-                                    )}
-                                </div>
-                                <select
-                                    disabled={assigningRole}
-                                    value={selectedUserDetail.roleId?._id || ''}
-                                    onChange={(e) => handleAssignRbacRole(selectedUserDetail, e.target.value)}
-                                    className={`w-full rounded-xl border px-3 py-2 text-xs font-medium outline-none transition ${
-                                        isDark
-                                            ? 'bg-slate-900 border-slate-700 text-white focus:border-blue-500 disabled:opacity-60'
-                                            : 'bg-white border-slate-200 text-slate-900 focus:border-blue-500 disabled:bg-slate-100'
-                                    }`}
-                                >
-                                    <option value="">-- Không gán vai trò RBAC --</option>
-                                    {availableRoles
-                                        .filter((r) => r.slug !== 'super_admin' || ctxSuperAdmin)
-                                        .map((r) => (
-                                            <option key={r._id} value={r._id}>
-                                                {r.name} ({(r.permissions || []).length} quyền)
-                                            </option>
-                                        ))}
-                                </select>
-                            </div>
-                        )}
-
                         {/* Quick Actions Footer */}
                         <div className={`flex flex-wrap items-center justify-end gap-2 border-t pt-4 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
                             {!canManageUser(selectedUserDetail) ? (
@@ -839,17 +790,6 @@ function UsersAdmin() {
                                 </div>
                             ) : (
                                 <>
-                                    {(ctxSuperAdmin || hasPermission('users.role')) && (
-                                        <button
-                                            type="button"
-                                            onClick={() => handleToggleRole(selectedUserDetail)}
-                                            className="flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs font-bold text-amber-500 transition hover:bg-amber-500/20"
-                                        >
-                                            <ShieldCheck className="h-4 w-4" />
-                                            {selectedUserDetail.role === 'admin' ? 'Hạ xuống User' : 'Nâng Admin'}
-                                        </button>
-                                    )}
-
                                     {(ctxSuperAdmin || hasPermission('users.lock')) && (
                                         <button
                                             type="button"

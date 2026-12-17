@@ -253,7 +253,7 @@ function PostsAdmin() {
             {/* Posts Grid */}
             {loading ? (
                 <div className="flex h-64 flex-col items-center justify-center text-sm text-gray-400">
-                    <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
+                    <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
                     <p className="mt-2 font-medium">Đang tải danh sách bài viết...</p>
                 </div>
             ) : posts.length === 0 ? (
@@ -306,7 +306,7 @@ function PostsAdmin() {
 
                                 {/* Content Area - adaptive height */}
                                 <div className="px-4 pt-3">
-                                    {post.title && <h5 className="font-bold text-indigo-400 text-xs mb-1 line-clamp-1">{post.title}</h5>}
+                                    {post.title && <h5 className="font-bold text-blue-400 text-xs mb-1 line-clamp-1">{post.title}</h5>}
                                     {hasContent && (
                                         <p className={`text-xs leading-relaxed font-medium ${hasImages ? 'line-clamp-2' : 'line-clamp-4'} ${isDark ? 'text-gray-300' : 'text-slate-700'}`}>
                                             {post.content}
@@ -315,7 +315,7 @@ function PostsAdmin() {
                                     {post.hashtags && post.hashtags.length > 0 && (
                                         <div className="flex flex-wrap gap-1 mt-1.5">
                                             {post.hashtags.slice(0, 3).map((tag, i) => (
-                                                <span key={i} className="text-[10px] font-semibold text-indigo-400 bg-indigo-500/10 px-1.5 py-0.5 rounded-md">
+                                                <span key={i} className="text-[10px] font-semibold text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded-md">
                                                     #{tag}
                                                 </span>
                                             ))}
@@ -401,7 +401,7 @@ function PostsAdmin() {
                                         <button
                                             type="button"
                                             onClick={() => openPostDetail(post)}
-                                            className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-500 transition hover:bg-indigo-500/20"
+                                            className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-500/10 text-blue-500 transition hover:bg-blue-500/20"
                                             title="Xem chi tiết"
                                         >
                                             <Eye className="h-4 w-4" />

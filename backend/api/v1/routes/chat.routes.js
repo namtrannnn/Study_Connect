@@ -17,6 +17,9 @@ router.post(
 // PATCH /api/v1/chat/message/:messageId/revoke
 router.patch("/message/:messageId/revoke", userMiddleware.requireUser, controller.revokeMessage);
 
+// PATCH /api/v1/chat/message/:messageId/edit
+router.patch("/message/:messageId/edit", userMiddleware.requireUser, controller.editMessage);
+
 // PATCH /api/v1/chat/message/:messageId/delete-for-me
 router.patch("/message/:messageId/delete-for-me", userMiddleware.requireUser, controller.deleteMessageForMe);
 

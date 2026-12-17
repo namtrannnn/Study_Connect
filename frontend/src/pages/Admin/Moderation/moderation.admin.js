@@ -62,7 +62,7 @@ function formatRelativeTime(dateStr) {
 }
 
 // ─── Risk Bar Component ──────────────────────────────────
-function RiskBar({ value = 0, label = '', colorClass = 'bg-indigo-500', isDark }) {
+function RiskBar({ value = 0, label = '', colorClass = 'bg-blue-500', isDark }) {
     const pct = Math.round(value * 100);
     return (
         <div className="flex items-center gap-2">
@@ -109,7 +109,7 @@ function ModerationDetailModal({ post, onClose, onApprove, onReject, onResolveAp
             {/* Modal Content */}
             <div
                 onClick={(e) => e.stopPropagation()}
-                className={`relative w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl border shadow-2xl ${
+                className={`no-scrollbar relative w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl border shadow-2xl ${
                     isDark ? 'border-white/10 bg-[#0f172a]' : 'border-slate-200 bg-white'
                 }`}
             >
@@ -158,7 +158,7 @@ function ModerationDetailModal({ post, onClose, onApprove, onReject, onResolveAp
                         {post.hashtags?.length > 0 && (
                             <div className="flex flex-wrap gap-1 mt-2">
                                 {post.hashtags.map((tag, i) => (
-                                    <span key={i} className="text-[10px] font-semibold text-indigo-400 bg-indigo-500/10 px-1.5 py-0.5 rounded-md">#{tag}</span>
+                                    <span key={i} className="text-[10px] font-semibold text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded-md">#{tag}</span>
                                 ))}
                             </div>
                         )}
@@ -189,7 +189,7 @@ function ModerationDetailModal({ post, onClose, onApprove, onReject, onResolveAp
                     <div className={`p-4 rounded-2xl border ${isDark ? 'border-white/10 bg-white/5' : 'border-slate-100 bg-slate-50'}`}>
                         <div className="flex items-center justify-between mb-3">
                             <div className="flex items-center gap-2">
-                                <Bot className={`h-4 w-4 text-indigo-400`} />
+                                <Bot className={`h-4 w-4 text-blue-400`} />
                                 <span className={`text-xs font-bold ${isDark ? 'text-gray-300' : 'text-slate-700'}`}>Phân tích AI Moderator</span>
                             </div>
                             {aiLog && (
@@ -247,8 +247,8 @@ function ModerationDetailModal({ post, onClose, onApprove, onReject, onResolveAp
 
                                 {/* Meta */}
                                 <div className={`mt-3 flex flex-wrap gap-2 text-[10px] font-medium ${isDark ? 'text-gray-500' : 'text-slate-400'}`}>
-                                    {aiLog.reasonCode && <span className="bg-indigo-500/10 text-indigo-400 px-2 py-0.5 rounded-md">{aiLog.reasonCode}</span>}
-                                    {aiLog.stage && <span className="bg-violet-500/10 text-violet-400 px-2 py-0.5 rounded-md">{aiLog.stage}</span>}
+                                    {aiLog.reasonCode && <span className="bg-blue-500/10 text-blue-400 px-2 py-0.5 rounded-md">{aiLog.reasonCode}</span>}
+                                    {aiLog.stage && <span className="bg-sky-500/10 text-sky-400 px-2 py-0.5 rounded-md">{aiLog.stage}</span>}
                                     {aiLog.processingTimeMs && <span className="bg-sky-500/10 text-sky-400 px-2 py-0.5 rounded-md">{aiLog.processingTimeMs}ms</span>}
                                 </div>
                             </>
@@ -539,7 +539,7 @@ function ModerationAdmin() {
                     onClick={() => handleSwitchMainTab('pipeline')}
                     className={`flex-1 flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl font-bold text-xs transition-all ${
                         activeMainTab === 'pipeline'
-                            ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-500/25'
+                            ? 'bg-gradient-to-r from-blue-600 to-sky-600 text-white shadow-lg shadow-blue-500/25'
                             : isDark
                             ? 'text-gray-400 hover:text-white hover:bg-white/5'
                             : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -559,7 +559,7 @@ function ModerationAdmin() {
                     onClick={() => handleSwitchMainTab('reports')}
                     className={`flex-1 flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl font-bold text-xs transition-all ${
                         activeMainTab === 'reports'
-                            ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-500/25'
+                            ? 'bg-gradient-to-r from-blue-600 to-sky-600 text-white shadow-lg shadow-blue-500/25'
                             : isDark
                             ? 'text-gray-400 hover:text-white hover:bg-white/5'
                             : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -579,7 +579,7 @@ function ModerationAdmin() {
                         isDark ? 'border-white/10 bg-[#0f172a]/80' : 'border-slate-200 bg-white shadow-sm'
                     }`}>
                 <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 shadow-lg shadow-indigo-500/20">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-sky-600 shadow-lg shadow-blue-500/20">
                         <Shield className="h-5 w-5 text-white" />
                     </div>
                     <div>
@@ -617,7 +617,7 @@ function ModerationAdmin() {
                     { id: 'appeals', label: 'Khiếu nại', count: counts.appeals, color: 'text-blue-500' },
                     { id: 'rejected', label: 'AI từ chối / Đã ẩn', count: counts.rejected, color: 'text-rose-500' },
                     { id: 'approved', label: 'AI tự động duyệt', count: counts.approved, color: 'text-emerald-500' },
-                    { id: 'all', label: 'Tất cả bài viết', count: counts.all, color: 'text-indigo-500' },
+                    { id: 'all', label: 'Tất cả bài viết', count: counts.all, color: 'text-blue-500' },
                 ].map((tab) => {
                     const isActive = statusTab === tab.id;
                     return (
@@ -630,7 +630,7 @@ function ModerationAdmin() {
                             }}
                             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
                                 isActive
-                                    ? 'bg-indigo-600 text-white shadow-md'
+                                    ? 'bg-blue-600 text-white shadow-md'
                                     : isDark
                                     ? 'text-gray-400 hover:text-white hover:bg-white/5'
                                     : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
@@ -678,7 +678,7 @@ function ModerationAdmin() {
                                 }}
                                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
                                     isDateActive
-                                        ? 'bg-indigo-600 text-white shadow-sm'
+                                        ? 'bg-blue-600 text-white shadow-sm'
                                         : isDark
                                         ? 'text-gray-400 hover:text-white hover:bg-white/5'
                                         : 'text-slate-600 hover:text-slate-900 hover:bg-white'
@@ -702,9 +702,9 @@ function ModerationAdmin() {
             </div>
 
             {/* Info Banner */}
-            <div className={`flex items-start gap-3 p-4 rounded-2xl border ${isDark ? 'border-indigo-500/20 bg-indigo-500/5' : 'border-indigo-100 bg-indigo-50'}`}>
-                <Info className="h-4 w-4 text-indigo-500 shrink-0 mt-0.5" />
-                <p className={`text-xs leading-relaxed ${isDark ? 'text-indigo-300' : 'text-indigo-700'}`}>
+            <div className={`flex items-start gap-3 p-4 rounded-2xl border ${isDark ? 'border-blue-500/20 bg-blue-500/5' : 'border-blue-100 bg-blue-50'}`}>
+                <Info className="h-4 w-4 text-blue-500 shrink-0 mt-0.5" />
+                <p className={`text-xs leading-relaxed ${isDark ? 'text-blue-300' : 'text-blue-700'}`}>
                     {statusTab === 'pending' && (
                         <span>Đây là các bài viết <strong>vùng xám (Rủi ro 30% - 70%)</strong> do Bot AI Tầng 3 gắn cờ nghi vấn, cần Quản trị viên duyệt hoặc từ chối trước khi hiển thị.</span>
                     )}
@@ -726,7 +726,7 @@ function ModerationAdmin() {
             {/* Posts List */}
             {loading ? (
                 <div className="flex h-64 flex-col items-center justify-center text-sm text-gray-400">
-                    <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
+                    <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
                     <p className="mt-2 font-medium">Đang tải dữ liệu bài viết...</p>
                 </div>
             ) : posts.length === 0 ? (
@@ -813,7 +813,7 @@ function ModerationAdmin() {
                                         {/* AI Reason preview */}
                                         {aiLog?.reason && (
                                             <div className={`flex items-start gap-2 p-2.5 rounded-xl border text-[11px] ${isDark ? 'border-white/10 bg-white/5 text-gray-400' : 'border-slate-100 bg-slate-50 text-slate-600'}`}>
-                                                <Bot className="h-3.5 w-3.5 text-indigo-400 shrink-0 mt-0.5" />
+                                                <Bot className="h-3.5 w-3.5 text-blue-400 shrink-0 mt-0.5" />
                                                 <span className="line-clamp-2">{aiLog.reason}</span>
                                             </div>
                                         )}
@@ -824,7 +824,7 @@ function ModerationAdmin() {
                                         {/* Top risk categories */}
                                         <div className="space-y-1.5 mb-4">
                                             <div className="flex items-center gap-2 mb-2">
-                                                <Bot className="h-3.5 w-3.5 text-indigo-400" />
+                                                <Bot className="h-3.5 w-3.5 text-blue-400" />
                                                 <span className={`text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-gray-400' : 'text-slate-500'}`}>Phân loại rủi ro</span>
                                             </div>
                                             {Object.entries(RISK_LABELS).map(([key, { label }]) => {
